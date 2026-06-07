@@ -1,1 +1,12 @@
-.superpowers/\n.cursor/
+.superpowers/
+.cursor/
+
+# Flutter
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/pubspec.lock
+app/**/*.g.dart
+app/**/*.freezed.dart

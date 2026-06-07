@@ -1,0 +1,67 @@
+name: personal_billing
+description: 个人财务管理系统
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.19.0
+
+  # State management
+  riverpod: ^2.5.0
+  flutter_riverpod: ^2.5.0
+
+  # Database
+  drift: ^2.16.0
+  sqlite3_flutter_libs: ^0.5.0
+  path_provider: ^2.1.0
+  path: ^1.9.0
+
+  # Routing
+  go_router: ^13.0.0
+
+  # Data
+  freezed_annotation: ^2.4.0
+  json_annotation: ^4.8.0
+  csv: ^6.0.0
+  excel: ^4.0.0
+
+  # Network
+  dio: ^5.4.0
+
+  # Charts
+  fl_chart: ^0.66.0
+
+  # Storage
+  shared_preferences: ^2.2.0
+  file_picker: ^8.0.0
+
+  # Security
+  flutter_secure_storage: ^9.0.0
+  local_auth: ^2.2.0
+
+  # UI
+  material_design_icons_flutter: ^7.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+  # Code generation
+  build_runner: ^2.4.0
+  drift_dev: ^2.16.0
+  freezed: ^2.4.0
+  json_serializable: ^6.7.0
+
+  # Testing
+  mocktail: ^1.0.0
+
+flutter:
+  uses-material-design: true
