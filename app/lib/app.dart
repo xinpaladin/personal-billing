@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'features/bills/bill_list_screen.dart';
+import 'features/bills/bill_form_screen.dart';
+import 'data/models/unified_bill.dart';
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/bills',
@@ -18,8 +22,22 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/bills',
             pageBuilder: (context, state) => const NoTransitionPage(
-              child: Scaffold(body: Center(child: Text('账单 Bills'))),
+              child: BillListScreen(),
             ),
+            routes: [
+              GoRoute(
+                path: 'new',
+                pageBuilder: (context, state) => const MaterialPage(
+                  child: BillFormScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'edit',
+                pageBuilder: (context, state) => MaterialPage(
+                  child: BillFormScreen(bill: state.extra as UnifiedBill?),
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: '/assets',
