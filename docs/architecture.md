@@ -2,7 +2,7 @@
 
 **版本**：2.0
 **变更**：技术栈从 Tauri+React Native → Flutter；服务端从 Node.js+Fastify → Python+FastAPI
-**关联**：[SRS.md](./SRS.md) · [data-model.md](./data-model.md) · [decisions.md](./decisions.md)
+**关联**：[SRS.md](./SRS.md) · [data-model.md](./data-model.md) · [decisions.md](./decisions.md) · [changelog.md](./changelog.md)
 
 ---
 

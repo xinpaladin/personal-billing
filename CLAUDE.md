@@ -6,13 +6,13 @@
 
 | 文档 | 用途 |
 |------|------|
-| [README.md](./README.md) | 产品背景与功能概览 |
+| [docs/README.md](./docs/README.md) | 文档导航索引 |
 | [docs/SRS.md](./docs/SRS.md) | 软件需求规格 |
 | [docs/architecture.md](./docs/architecture.md) | 系统架构 |
 | [docs/data-model.md](./docs/data-model.md) | 数据模型（客户端 + 服务端） |
 | [docs/phasing.md](./docs/phasing.md) | 分期交付与验收 |
 | [docs/decisions.md](./docs/decisions.md) | 技术决策（ADR） |
-| [docs/superpowers/specs/2026-06-08-personal-billing-design.md](./docs/superpowers/specs/2026-06-08-personal-billing-design.md) | 完整系统设计 |
+| [docs/changelog.md](./docs/changelog.md) | 变更日志 |
 
 ## 技术栈（已定）
 

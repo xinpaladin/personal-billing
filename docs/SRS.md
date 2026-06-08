@@ -4,7 +4,7 @@
 **版本**：2.0
 **状态**：已批准
 **变更**：技术栈更新为 Flutter + FastAPI；移除 Tauri/React Native/Node.js
-**关联文档**：[decisions.md](./decisions.md) · [architecture.md](./architecture.md) · [data-model.md](./data-model.md) · [phasing.md](./phasing.md)
+**关联文档**：[decisions.md](./decisions.md) · [architecture.md](./architecture.md) · [data-model.md](./data-model.md) · [phasing.md](./phasing.md) · [changelog.md](./changelog.md)
 
 ---
 
