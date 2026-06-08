@@ -81,10 +81,12 @@ class DriftImportRepository implements ImportRepository {
 
   @override
   Future<void> rollback(String id) async {
-    await (_db.delete(_db.bills)..where((b) => b.importId.equals(id))).go();
-    await (_db.update(_db.importRecords)..where((r) => r.id.equals(id)))
-        .write(ImportRecordsCompanion(
-      status: Value(ImportStatus.rolledBack.name),
-    ));
+    await _db.transaction(() async {
+      await (_db.delete(_db.bills)..where((b) => b.importId.equals(id))).go();
+      await (_db.update(_db.importRecords)..where((r) => r.id.equals(id)))
+          .write(ImportRecordsCompanion(
+        status: Value(ImportStatus.rolledBack.name),
+      ));
+    });
   }
 }

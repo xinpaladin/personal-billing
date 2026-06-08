@@ -72,15 +72,24 @@ class DriftAssetRepository implements AssetRepository {
     String? institution,
     bool? isActive,
     String? notes,
+    bool clearInstitution = false,
+    bool clearNotes = false,
   }) async {
     await (_db.update(_db.assets)..where((a) => a.id.equals(id)))
         .write(AssetsCompanion(
       name: name != null ? Value(name) : const Value.absent(),
       balance: balance != null ? Value(balance) : const Value.absent(),
-      institution:
-          institution != null ? Value(institution) : const Value.absent(),
+      institution: clearInstitution
+          ? const Value(null)
+          : institution != null
+              ? Value(institution)
+              : const Value.absent(),
       isActive: isActive != null ? Value(isActive) : const Value.absent(),
-      notes: notes != null ? Value(notes) : const Value.absent(),
+      notes: clearNotes
+          ? const Value(null)
+          : notes != null
+              ? Value(notes)
+              : const Value.absent(),
       updatedAt: Value(DateTime.now()),
     ));
   }
@@ -92,11 +101,18 @@ class DriftAssetRepository implements AssetRepository {
 
   @override
   Future<void> recordSnapshot(String assetId, double balance) async {
-    await _db.into(_db.assetSnapshots).insert(AssetSnapshotsCompanion(
-      assetId: Value(assetId),
-      balance: Value(balance),
-      recordedAt: Value(DateTime.now()),
-      source: Value(SnapshotSource.manual.name),
-    ));
+    await _db.transaction(() async {
+      await _db.into(_db.assetSnapshots).insert(AssetSnapshotsCompanion(
+        assetId: Value(assetId),
+        balance: Value(balance),
+        recordedAt: Value(DateTime.now()),
+        source: Value(SnapshotSource.manual.name),
+      ));
+      await (_db.update(_db.assets)..where((a) => a.id.equals(assetId)))
+          .write(AssetsCompanion(
+        balance: Value(balance),
+        updatedAt: Value(DateTime.now()),
+      ));
+    });
   }
 }

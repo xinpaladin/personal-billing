@@ -51,8 +51,10 @@ class DriftBillRepository implements BillRepository {
       transactionAt: Value(bill.transactionAt),
       description: Value(bill.description),
       counterparty: Value.absentIfNull(bill.counterparty),
+      category: Value.absentIfNull(bill.category),
       paymentMethod: Value.absentIfNull(bill.paymentMethod),
       referenceNo: Value.absentIfNull(bill.referenceNo),
+      status: Value(bill.status.name),
       rawData: Value.absentIfNull(bill.rawData),
       sourceFile: Value.absentIfNull(bill.sourceFile),
       notes: Value.absentIfNull(bill.notes),
@@ -66,8 +68,15 @@ class DriftBillRepository implements BillRepository {
   Future<void> update(String id, UnifiedBill bill) async {
     await (_db.update(_db.bills)..where((b) => b.id.equals(id)))
         .write(BillsCompanion(
+      direction: Value(bill.direction.name),
+      amount: Value(bill.amount),
+      transactionAt: Value(bill.transactionAt),
       description: Value(bill.description),
       counterparty: Value.absentIfNull(bill.counterparty),
+      category: Value.absentIfNull(bill.category),
+      paymentMethod: Value.absentIfNull(bill.paymentMethod),
+      referenceNo: Value.absentIfNull(bill.referenceNo),
+      status: Value(bill.status.name),
       notes: Value.absentIfNull(bill.notes),
       updatedAt: Value(DateTime.now()),
     ));

@@ -5,13 +5,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.security import get_current_user
 from app.models.user import Device
 
 router = APIRouter()
 
 
 @router.get("")
-async def list_devices(user_id: str = "TODO", db: AsyncSession = Depends(get_db)):
+async def list_devices(
+    user_id: str = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     result = await db.execute(
         select(Device).where(Device.user_id == user_id, Device.revoked_at.is_(None))
     )
@@ -31,7 +35,7 @@ async def list_devices(user_id: str = "TODO", db: AsyncSession = Depends(get_db)
 @router.delete("/{device_id}")
 async def revoke_device(
     device_id: str,
-    user_id: str = "TODO",
+    user_id: str = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(

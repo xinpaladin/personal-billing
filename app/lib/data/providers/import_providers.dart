@@ -74,9 +74,13 @@ final importBillProvider = Provider.autoDispose((ref) {
     ));
 
     try {
-      final bills = await parser.parse(filePath);
+      final result = await parser.parse(filePath);
+      final bills = result.bills;
       int imported = 0;
       int skipped = 0;
+
+      // Collect parse errors for the import record
+      final errorMessages = result.errors.map((e) => e.toString()).toList();
 
       for (final bill in bills) {
         // Dedup by referenceNo
@@ -99,10 +103,13 @@ final importBillProvider = Provider.autoDispose((ref) {
           transactionAt: drift.Value(bill.transactionAt),
           description: drift.Value(bill.description),
           counterparty: drift.Value.absentIfNull(bill.counterparty),
+          category: drift.Value.absentIfNull(bill.category),
           paymentMethod: drift.Value.absentIfNull(bill.paymentMethod),
           referenceNo: drift.Value.absentIfNull(bill.referenceNo),
+          status: drift.Value(bill.status.name),
           rawData: drift.Value.absentIfNull(bill.rawData),
           sourceFile: drift.Value.absentIfNull(bill.sourceFile),
+          notes: drift.Value.absentIfNull(bill.notes),
           createdAt: drift.Value(bill.createdAt),
           updatedAt: drift.Value(bill.updatedAt),
         ));
@@ -115,7 +122,10 @@ final importBillProvider = Provider.autoDispose((ref) {
         status: drift.Value(ImportStatus.done.name),
         importedCount: drift.Value(imported),
         skippedCount: drift.Value(skipped),
-        rowCount: drift.Value(bills.length),
+        rowCount: drift.Value(result.bills.length + result.errors.length),
+        errors: errorMessages.isNotEmpty
+            ? drift.Value(errorMessages.join('; '))
+            : const drift.Value.absent(),
       ));
 
       return ImportResult(

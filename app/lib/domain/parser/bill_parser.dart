@@ -6,10 +6,30 @@ import '../../core/constants.dart';
 import '../../core/exceptions.dart';
 import '../../data/models/unified_bill.dart';
 
+class ParseResult {
+  final List<UnifiedBill> bills;
+  final List<ParseError> errors;
+
+  const ParseResult({required this.bills, this.errors = const []});
+
+  bool get hasErrors => errors.isNotEmpty;
+}
+
+class ParseError {
+  final int rowIndex;
+  final String message;
+  final String? rawRow;
+
+  const ParseError({required this.rowIndex, required this.message, this.rawRow});
+
+  @override
+  String toString() => 'Row $rowIndex: $message';
+}
+
 abstract class BillParser {
   BillSource get source;
   bool canParse(String filePath, List<String> headers);
-  Future<List<UnifiedBill>> parse(String filePath);
+  Future<ParseResult> parse(String filePath);
 }
 
 class ParserRegistry {
@@ -29,7 +49,7 @@ class ParserRegistry {
 
 List<List<dynamic>> readCsv(String filePath) {
   final content = _readFileContent(filePath);
-  return const CsvToListConverter(eol: '\n').convert(content);
+  return const CsvToListConverter().convert(content);
 }
 
 String _readFileContent(String filePath) {
@@ -41,7 +61,10 @@ String _readFileContent(String filePath) {
     try {
       return gbk.decode(bytes);
     } on FormatException {
-      return latin1.decode(bytes);
+      throw ParseException(
+        'Cannot decode file encoding. Expected UTF-8 or GBK.',
+        fileName: filePath,
+      );
     }
   }
 }

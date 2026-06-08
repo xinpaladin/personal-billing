@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_billing/core/constants.dart';
 import 'package:personal_billing/data/models/unified_bill.dart';
 import 'package:personal_billing/domain/parser/wechat_parser.dart';
+import 'package:personal_billing/domain/parser/bill_parser.dart';
 
 void main() {
   late WechatParser parser;
@@ -36,9 +37,15 @@ void main() {
 
   group('golden — wechat_sample.csv', () {
     late List<UnifiedBill> bills;
+    late ParseResult result;
 
     setUp(() async {
-      bills = await parser.parse(fixturePath);
+      result = await parser.parse(fixturePath);
+      bills = result.bills;
+    });
+
+    test('no parse errors', () {
+      expect(result.errors, isEmpty);
     });
 
     test('parses 8 transactions', () {
@@ -112,10 +119,7 @@ void main() {
   test('throws on empty file', () async {
     const emptyFile = 'test/fixtures/_empty.csv';
     File(emptyFile).writeAsStringSync('');
-    try {
-      expect(() => parser.parse(emptyFile), throwsA(isA<Exception>()));
-    } finally {
-      File(emptyFile).deleteSync();
-    }
+    addTearDown(() => File(emptyFile).deleteSync());
+    expect(() async => await parser.parse(emptyFile), throwsA(isA<Exception>()));
   });
 }

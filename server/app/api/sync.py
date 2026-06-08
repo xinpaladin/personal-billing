@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.security import get_current_user
 from app.models.sync import SyncRecord
 from app.schemas.sync import SyncPushRequest, SyncPullResponse, SyncChangeWithTs
 
@@ -12,12 +13,16 @@ router = APIRouter()
 
 
 @router.post("/push")
-async def push(req: SyncPushRequest, db: AsyncSession = Depends(get_db)):
+async def push(
+    req: SyncPushRequest,
+    user_id: str = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     now = datetime.now(timezone.utc)
     for change in req.changes:
         record = SyncRecord(
-            user_id=None,         # placeholder — auth middleware fills this
-            device_id=None,       # placeholder
+            user_id=user_id,
+            device_id="pending",
             table_name=change.table_name,
             record_id=change.record_id,
             action=change.action,
@@ -32,12 +37,13 @@ async def push(req: SyncPushRequest, db: AsyncSession = Depends(get_db)):
 @router.get("/pull", response_model=SyncPullResponse)
 async def pull(
     since: str = Query(description="ISO 8601 timestamp"),
+    user_id: str = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     since_dt = datetime.fromisoformat(since)
     result = await db.execute(
         select(SyncRecord)
-        .where(SyncRecord.server_ts > since_dt)
+        .where(SyncRecord.user_id == user_id, SyncRecord.server_ts > since_dt)
         .order_by(SyncRecord.server_ts.asc())
     )
     records = result.scalars().all()

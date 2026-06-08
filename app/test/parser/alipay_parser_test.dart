@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_billing/core/constants.dart';
 import 'package:personal_billing/data/models/unified_bill.dart';
 import 'package:personal_billing/domain/parser/alipay_parser.dart';
+import 'package:personal_billing/domain/parser/bill_parser.dart';
 
 void main() {
   late AlipayParser parser;
@@ -37,9 +38,15 @@ void main() {
 
   group('golden — alipay_sample.csv', () {
     late List<UnifiedBill> bills;
+    late ParseResult result;
 
     setUp(() async {
-      bills = await parser.parse(fixturePath);
+      result = await parser.parse(fixturePath);
+      bills = result.bills;
+    });
+
+    test('no parse errors', () {
+      expect(result.errors, isEmpty);
     });
 
     test('parses 6 transactions', () {
@@ -110,10 +117,7 @@ void main() {
   test('throws on empty file', () async {
     const emptyFile = 'test/fixtures/_empty_alipay.csv';
     File(emptyFile).writeAsStringSync('');
-    try {
-      expect(() => parser.parse(emptyFile), throwsA(isA<Exception>()));
-    } finally {
-      File(emptyFile).deleteSync();
-    }
+    addTearDown(() => File(emptyFile).deleteSync());
+    expect(() async => await parser.parse(emptyFile), throwsA(isA<Exception>()));
   });
 }

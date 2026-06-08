@@ -25,26 +25,33 @@ class AlipayParser extends BillParser {
   }
 
   @override
-  Future<List<UnifiedBill>> parse(String filePath) async {
+  Future<ParseResult> parse(String filePath) async {
     final rows = readCsv(filePath);
     if (rows.isEmpty) throw ParseException('Empty CSV', fileName: filePath);
 
     final headers = rows.first.map((h) => h.toString().trim()).toList();
-    final dataRows = rows.skip(1).where((r) => r.isNotEmpty);
-    final now = DateTime.now();
+    final dataRows = rows.skip(1).where((r) => r.isNotEmpty).toList();
+    if (dataRows.isEmpty) throw ParseException('No data rows', fileName: filePath);
+
     final cols = _mapColumns(headers);
     final bills = <UnifiedBill>[];
+    final errors = <ParseError>[];
     final fileName = filePath.split('/').last;
+    var rowIndex = 0;
 
     for (final row in dataRows) {
+      rowIndex++;
       try {
-        bills.add(_rowToBill(row, cols, fileName, now));
+        bills.add(_rowToBill(row, cols, fileName, rowIndex));
       } on Object catch (e) {
-        throw ParseException('Row parse error: ${row.join(',')}',
-            fileName: filePath, details: e.toString());
+        errors.add(ParseError(
+          rowIndex: rowIndex,
+          message: e.toString(),
+          rawRow: row.join(','),
+        ));
       }
     }
-    return bills;
+    return ParseResult(bills: bills, errors: errors);
   }
 
   _Columns _mapColumns(List<String> headers) {
@@ -69,7 +76,8 @@ class AlipayParser extends BillParser {
     );
   }
 
-  UnifiedBill _rowToBill(List<dynamic> row, _Columns c, String fileName, DateTime now) {
+  UnifiedBill _rowToBill(List<dynamic> row, _Columns c, String fileName, int rowIndex) {
+    final now = DateTime.now();
     String col(int i) => i >= 0 && i < row.length ? row[i].toString().trim() : '';
 
     final rawAmount = col(c.amount).replaceAll(RegExp(r'[¥,，]'), '').trim();
@@ -78,10 +86,15 @@ class AlipayParser extends BillParser {
     final directionStr = col(c.direction);
     final direction = directionStr.contains('收入') || directionStr.contains('入账')
         ? BillDirection.income
-        : BillDirection.expense;
+        : directionStr.contains('转账')
+            ? BillDirection.transfer
+            : BillDirection.expense;
 
     final dateStr = col(c.transactionAt);
-    final transactionAt = DateTime.tryParse(dateStr) ?? now;
+    final transactionAt = DateTime.tryParse(dateStr);
+    if (transactionAt == null) {
+      throw FormatException('Invalid date: $dateStr');
+    }
 
     final statusStr = col(c.status);
     final status = statusStr.contains('失败') || statusStr.contains('关闭')
