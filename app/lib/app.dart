@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import 'features/bills/bill_list_screen.dart';
 import 'features/bills/bill_form_screen.dart';
+import 'features/assets/asset_list_screen.dart';
+import 'features/assets/asset_form_screen.dart';
 import 'data/models/unified_bill.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -42,8 +44,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/assets',
             pageBuilder: (context, state) => const NoTransitionPage(
-              child: Scaffold(body: Center(child: Text('资产 Assets'))),
+              child: AssetListScreen(),
             ),
+            routes: [
+              GoRoute(
+                path: 'new',
+                pageBuilder: (context, state) => const MaterialPage(
+                  child: AssetFormScreen(),
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: '/tags',
