@@ -271,3 +271,34 @@ personal-billing/
 2. **P1**: Auto-tag engine + asset management (CRUD + snapshots) + bank parsers (ABC, BOC, ICBC)
 3. **P2**: Cloud server (auth + sync endpoints) + remaining bank parsers + OCR support
 4. **P3**: Visualization views (all 4) + backup/restore + import history UI
+
+## Bug Fixes
+
+### 2026-06-08 — Code Review Fixes (commit `c7e058f`)
+
+**Client**
+
+| Bug | Severity | Description | Fix |
+|-----|----------|-------------|-----|
+| Row-level parse abort | Critical | Single malformed CSV row discarded entire import | `ParseResult` with error accumulation per row |
+| `status` silently dropped | Critical | `BillsCompanion` missing `status` — pending bills became completed | Added `status` to all insert paths |
+| Transfer misclassified | High | `BillDirection.transfer` never produced; transfers became expenses | Transfer keyword detection in WeChat/Alipay parsers |
+| Date fallback to `now()` | High | Unparseable dates silently became current time | `throw FormatException` on invalid date |
+| CRLF CSV breakage | Medium | Hardcoded `eol: '\n'` left `\r` on every Windows CSV field | Auto-detect line endings |
+| `latin1` encoding fallback | Medium | Non-UTF-8/GBK files produced garbage text silently | `throw ParseException` |
+| `update()` missing fields | Medium | `bill_repository.update` only wrote 4 of 17 fields | Full field support: direction, amount, transactionAt, category, paymentMethod, referenceNo, status |
+| Clearing nullable fields | Medium | `asset_repository.update` could not set institution/notes to null | `clearInstitution`/`clearNotes` flags |
+| `recordSnapshot` balance drift | Medium | Snapshot inserted but `Assets.balance` never updated | Transactional update of both tables |
+| `rollback()` non-atomic | Medium | Bill delete could succeed while status update fails | Wrapped in `_db.transaction()` |
+| `amount` as `double` | High | IEEE 754 float precision risk for financial calculations | Deferred to P1 — migrate to `int` cents |
+
+**Server**
+
+| Bug | Severity | Description | Fix |
+|-----|----------|-------------|-----|
+| Bcrypt logout broken | Critical | `hash_password` (bcrypt) used for token lookup — different salt, never matched | `hash_token()` using SHA256 |
+| `sync/push` NULL crash | Critical | `user_id=None` assigned to NOT NULL column | `get_current_user` dependency |
+| No auth on endpoints | Critical | `user_id: "TODO"` hardcoded on all protected routes | `get_current_user` via `HTTPBearer` |
+| `expires_at` type mismatch | High | JWT `exp` (int Unix timestamp) assigned to DateTime column | `datetime.fromtimestamp(ts, tz=timezone.utc)` |
+| Refresh token rotation | High | `/refresh` never verified old token or stored new one | Verify old token → delete → store new |
+| User enumeration | Medium | Registration returned "Email already registered" | Generic `409 "Registration failed"` |
