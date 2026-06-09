@@ -1,0 +1,15 @@
+# Flutter/Dart specific
+/coverage/
+/pub-cache/
+/pub/
+
+# Android build artifacts
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# iOS
+**/ios/Flutter/.last_build_id
+
+# Generated documentation
+**/doc/api/

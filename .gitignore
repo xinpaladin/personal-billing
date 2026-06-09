@@ -1,12 +1,30 @@
+# IDE / Editor
 .superpowers/
 .cursor/
+.idea/
+*.iml
+*.ipr
+*.iws
 
-# Flutter
+# Python
+**/__pycache__/
+*.pyc
+.venv/
+
+# Flutter build artifacts
 app/.dart_tool/
 app/build/
 app/.flutter-plugins
 app/.flutter-plugins-dependencies
 app/.packages
-app/pubspec.lock
-app/**/*.g.dart
-app/**/*.freezed.dart
+
+# Claude Code (local settings only)
+.claude/settings.local.json
+
+# Symbolication / obfuscation
+app.*.symbols
+app.*.map.json
+
+# Misc
+.DS_Store
+*.swp
