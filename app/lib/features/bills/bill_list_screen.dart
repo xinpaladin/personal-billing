@@ -96,7 +96,7 @@ class _BillTile extends StatelessWidget {
 extension on BillSource {
   String get label => switch (this) {
     BillSource.wechat => '微信', BillSource.alipay => '支付宝',
-    BillSource.cloudpay => '云支付', BillSource.abc => '农行',
+    BillSource.unionpay => '云闪付', BillSource.abc => '农行',
     BillSource.boc => '中行', BillSource.icbc => '工行',
     BillSource.bocom => '交行', BillSource.citic => '中信',
     BillSource.pingan => '平安', BillSource.manual => '手动',

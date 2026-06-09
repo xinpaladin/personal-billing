@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math';
 
 import '../../core/constants.dart';
@@ -17,9 +16,20 @@ class AbcParser extends BillParser {
 
   @override
   bool canParse(String filePath, List<String> headers) {
-    final h = headers.join(',').toLowerCase();
-    return h.contains('农') &&
-        (h.contains('收入金额') || h.contains('支出金额'));
+    final h = headers.join(',');
+    final hasAmountCols = h.contains('收入金额') && h.contains('支出金额');
+
+    // Bank name in header row (some exports include it)
+    if (h.contains('农') || h.contains('农行') || h.contains('农业银行')) {
+      return hasAmountCols;
+    }
+
+    // Typical ABC export: 交易日期 + 收入金额/支出金额 (+ 对方户名 or 交易行名)
+    return hasAmountCols &&
+        h.contains('交易日期') &&
+        (h.contains('对方户名') ||
+            h.contains('交易行名') ||
+            h.contains('对方账号'));
   }
 
   @override
@@ -49,22 +59,15 @@ class AbcParser extends BillParser {
   }
 
   _Columns _mapColumns(List<String> headers) {
-    int find(String... names) {
-      for (final name in names) {
-        final i = headers.indexWhere((h) => h.contains(name));
-        if (i >= 0) return i;
-      }
-      return -1;
-    }
     return _Columns(
-      transactionDate: find('交易日期', '日期'),
-      transactionTime: find('交易时间', '时间'),
-      counterparty: find('对方户名', '户名', '交易对方'),
-      description: find('摘要', '用途', '附言'),
-      incomeAmount: find('收入金额', '收入'),
-      expenseAmount: find('支出金额', '支出'),
-      referenceNo: find('流水号', '凭证号'),
-      category: find('交易类型', '类型'),
+      transactionDate: findColumnIndex(headers, ['交易日期', '日期']),
+      transactionTime: findColumnIndex(headers, ['交易时间', '时间']),
+      counterparty: findColumnIndex(headers, ['对方户名', '户名', '交易对方']),
+      description: findColumnIndex(headers, ['摘要', '用途', '附言']),
+      incomeAmount: findColumnIndex(headers, ['收入金额', '收入']),
+      expenseAmount: findColumnIndex(headers, ['支出金额', '支出']),
+      referenceNo: findColumnIndex(headers, ['流水号', '凭证号']),
+      category: findColumnIndex(headers, ['交易类型', '类型']),
     );
   }
 

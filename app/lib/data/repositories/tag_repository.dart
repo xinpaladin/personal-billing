@@ -1,4 +1,13 @@
+import 'dart:convert';
+import 'dart:math';
+import 'package:drift/drift.dart' show Value;
 import '../database/database.dart';
+
+String _shortUuid() {
+  final r = Random();
+  const chars = 'abcdef0123456789';
+  return List.generate(16, (_) => chars[r.nextInt(chars.length)]).join();
+}
 
 abstract class TagRepository {
   Stream<List<Tag>> watchAll();
@@ -30,17 +39,23 @@ class DriftTagRepository implements TagRepository {
   @override
   Future<void> insert(String name,
       {String? icon, String? color, bool isSystem = false}) async {
+    final id = _shortUuid();
     await _db.into(_db.tags).insert(TagsCompanion(
+      id: Value(id),
       name: Value(name),
       icon: Value.absentIfNull(icon),
       color: Value.absentIfNull(color),
       isSystem: Value(isSystem),
     ));
+    await _db.enqueueSync('tags', id, 'insert', jsonEncode({
+      'name': name, 'icon': icon, 'color': color, 'isSystem': isSystem,
+    }));
   }
 
   @override
   Future<void> delete(String id) async {
     await (_db.delete(_db.tags)..where((t) => t.id.equals(id))).go();
+    await _db.enqueueSync('tags', id, 'delete', '{}');
   }
 
   @override

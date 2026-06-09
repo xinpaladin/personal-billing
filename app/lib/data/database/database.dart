@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:uuid/uuid.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'dart:io';
@@ -8,10 +9,12 @@ import '../../core/constants.dart';
 
 part 'database.g.dart';
 
+const _uuid = Uuid();
+
 // ─── Bill Table ──────────────────────────────────────────
 
 class Bills extends Table {
-  TextColumn get id => text().clientDefault(() => uuid.v4())();
+  TextColumn get id => text().clientDefault(() => _uuid.v4())();
   TextColumn get importId => text().nullable()();
 
   TextColumn get source => text().map(const EnumNameConverter(BillSource.values))();
@@ -47,7 +50,7 @@ class Bills extends Table {
 // ─── Import Record Table ─────────────────────────────────
 
 class ImportRecords extends Table {
-  TextColumn get id => text().clientDefault(() => uuid.v4())();
+  TextColumn get id => text().clientDefault(() => _uuid.v4())();
   TextColumn get source => text().map(const EnumNameConverter(BillSource.values))();
   TextColumn get originalName => text()();
   TextColumn get storedPath => text()();
@@ -68,7 +71,7 @@ class ImportRecords extends Table {
 // ─── Tag Table ────────────────────────────────────────────
 
 class Tags extends Table {
-  TextColumn get id => text().clientDefault(() => uuid.v4())();
+  TextColumn get id => text().clientDefault(() => _uuid.v4())();
   TextColumn get name => text()();
   TextColumn get icon => text().nullable()();
   TextColumn get color => text().nullable()();
@@ -96,7 +99,7 @@ class BillTags extends Table {
 // ─── Asset Table ──────────────────────────────────────────
 
 class Assets extends Table {
-  TextColumn get id => text().clientDefault(() => uuid.v4())();
+  TextColumn get id => text().clientDefault(() => _uuid.v4())();
   TextColumn get name => text()();
   TextColumn get type => text().map(const EnumNameConverter(AssetType.values))();
   RealColumn get balance => real().withDefault(const Constant(0))();
@@ -115,7 +118,7 @@ class Assets extends Table {
 // ─── Asset Snapshot Table ─────────────────────────────────
 
 class AssetSnapshots extends Table {
-  TextColumn get id => text().clientDefault(() => uuid.v4())();
+  TextColumn get id => text().clientDefault(() => _uuid.v4())();
   TextColumn get assetId => text().references(Assets, #id, onDelete: KeyAction.cascade)();
   RealColumn get balance => real()();
   DateTimeColumn get recordedAt => dateTime()();
@@ -129,7 +132,7 @@ class AssetSnapshots extends Table {
 
 class SyncQueue extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get tableName => text()();
+  TextColumn get syncTable => text().named('table_name')();
   TextColumn get recordId => text()();
   TextColumn get action => text()();
   TextColumn get payload => text()();
@@ -153,6 +156,44 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  // Sync queue queries
+  Future<List<SyncQueueData>> allSyncQueueItems() =>
+      select(syncQueue).get();
+
+  Future<void> deleteSyncQueueItems(List<int> ids) async {
+    await (delete(syncQueue)..where((t) => t.id.isIn(ids))).go();
+  }
+
+  Future<void> enqueueSync(String table, String recordId,
+      String action, String payload) async {
+    await into(syncQueue).insert(SyncQueueCompanion(
+          syncTable: Value(table),
+          recordId: Value(recordId),
+          action: Value(action),
+          payload: Value(payload),
+        ));
+  }
+
+  Future<void> upsertSyncChange(
+      String tableName, String recordId, String payload) async {
+    await customStatement(
+      'INSERT OR REPLACE INTO sync_queue (table_name, record_id, action, payload) '
+      'VALUES (?, ?, ?, ?)',
+      [tableName, recordId, 'upsert', payload],
+    );
+  }
+
+  Future<void> deleteBySyncChange(
+      String tableName, String recordId) async {
+    if (tableName == 'bills') {
+      await (delete(bills)..where((t) => t.id.equals(recordId))).go();
+    } else if (tableName == 'assets') {
+      await (delete(assets)..where((t) => t.id.equals(recordId))).go();
+    } else if (tableName == 'tags') {
+      await (delete(tags)..where((t) => t.id.equals(recordId))).go();
+    }
+  }
 }
 
 LazyDatabase _openConnection() {

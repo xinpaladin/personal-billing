@@ -1,4 +1,5 @@
 import 'package:csv/csv.dart';
+import 'package:gbk_codec/gbk_codec.dart';
 import 'dart:io';
 import 'dart:convert';
 
@@ -49,7 +50,16 @@ class ParserRegistry {
 
 List<List<dynamic>> readCsv(String filePath) {
   final content = _readFileContent(filePath);
-  return const CsvToListConverter().convert(content);
+  return Csv().decode(content);
+}
+
+/// Finds the first header column whose text contains any of [names].
+int findColumnIndex(List<String> headers, List<String> names) {
+  for (final name in names) {
+    final i = headers.indexWhere((h) => h.contains(name));
+    if (i >= 0) return i;
+  }
+  return -1;
 }
 
 String _readFileContent(String filePath) {

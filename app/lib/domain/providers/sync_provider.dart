@@ -1,4 +1,8 @@
-import 'package:riverpod/riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/database/database.dart';
+import '../../data/providers/auth_provider.dart';
+import '../../data/providers/database_provider.dart';
+import '../../data/services/sync_service.dart';
 
 class SyncState {
   final bool isSyncing;
@@ -38,28 +42,78 @@ class SyncNotifier extends Notifier<SyncState> {
   SyncState build() => const SyncState();
 
   Future<void> push() async {
+    final authState = ref.read(authStateProvider);
+    if (authState.deviceId == null) return;
+
+    final db = ref.read(databaseProvider);
+    final syncService = ref.read(syncServiceProvider);
+
     state = state.copyWith(isSyncing: true, clearError: true);
+
     try {
-      // TODO: POST /sync/push with queued changes
+      final queue = await db.allSyncQueueItems();
+      if (queue.isEmpty) {
+        state = state.copyWith(isSyncing: false, pendingCount: 0);
+        return;
+      }
+
+      final changes = queue.map((item) => SyncChange(
+            tableName: item.tableName,
+            recordId: item.recordId,
+            action: item.action,
+            payload: item.payload,
+            clientTs: item.createdAt.toIso8601String(),
+          )).toList();
+
+      await syncService.push(
+        deviceId: authState.deviceId!,
+        changes: changes,
+      );
+
+      final ids = queue.map((item) => item.id).toList();
+      await db.deleteSyncQueueItems(ids);
+
+      final remaining = await db.allSyncQueueItems();
+
       state = state.copyWith(
         isSyncing: false,
         lastSyncAt: DateTime.now(),
-        pendingCount: 0,
+        pendingCount: remaining.length,
       );
-    } catch (e) {
+    } on Exception catch (e) {
       state = state.copyWith(isSyncing: false, errorMessage: e.toString());
     }
   }
 
   Future<void> pull() async {
+    final authState = ref.read(authStateProvider);
+    if (authState.deviceId == null) return;
+
+    final db = ref.read(databaseProvider);
+    final syncService = ref.read(syncServiceProvider);
+
     state = state.copyWith(isSyncing: true, clearError: true);
+
     try {
-      // TODO: GET /sync/pull?since={lastSyncAt}
+      final since = state.lastSyncAt?.toUtc().toIso8601String() ??
+          DateTime.utc(2020, 1, 1).toIso8601String();
+
+      final changes = await syncService.pull(since: since);
+
+      for (final change in changes) {
+        if (change.action == 'delete') {
+          await db.deleteBySyncChange(change.tableName, change.recordId);
+        } else {
+          await db.upsertSyncChange(
+              change.tableName, change.recordId, change.payload);
+        }
+      }
+
       state = state.copyWith(
         isSyncing: false,
         lastSyncAt: DateTime.now(),
       );
-    } catch (e) {
+    } on Exception catch (e) {
       state = state.copyWith(isSyncing: false, errorMessage: e.toString());
     }
   }

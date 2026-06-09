@@ -1,5 +1,14 @@
+import 'dart:convert';
+import 'dart:math';
+import 'package:drift/drift.dart' show Value, OrderingTerm;
 import '../database/database.dart';
 import '../../core/constants.dart';
+
+String _shortUuid() {
+  final r = Random();
+  const chars = 'abcdef0123456789';
+  return List.generate(16, (_) => chars[r.nextInt(chars.length)]).join();
+}
 
 abstract class AssetRepository {
   Stream<List<Asset>> watchAll();
@@ -56,13 +65,19 @@ class DriftAssetRepository implements AssetRepository {
     String? institution,
     String? notes,
   }) async {
+    final id = _shortUuid();
     await _db.into(_db.assets).insert(AssetsCompanion(
+      id: Value(id),
       name: Value(name),
-      type: Value(type.name),
+      type: Value(type),
       balance: Value(balance),
       institution: Value.absentIfNull(institution),
       notes: Value.absentIfNull(notes),
     ));
+    await _db.enqueueSync('assets', id, 'insert', jsonEncode({
+      'name': name, 'type': type.name, 'balance': balance,
+      'institution': institution, 'notes': notes,
+    }));
   }
 
   @override
@@ -92,11 +107,19 @@ class DriftAssetRepository implements AssetRepository {
               : const Value.absent(),
       updatedAt: Value(DateTime.now()),
     ));
+    await _db.enqueueSync('assets', id, 'update', jsonEncode({
+      if (name != null) 'name': name,
+      if (balance != null) 'balance': balance,
+      'institution': institution,
+      if (isActive != null) 'isActive': isActive,
+      'notes': notes,
+    }));
   }
 
   @override
   Future<void> delete(String id) async {
     await (_db.delete(_db.assets)..where((a) => a.id.equals(id))).go();
+    await _db.enqueueSync('assets', id, 'delete', '{}');
   }
 
   @override
@@ -106,7 +129,7 @@ class DriftAssetRepository implements AssetRepository {
         assetId: Value(assetId),
         balance: Value(balance),
         recordedAt: Value(DateTime.now()),
-        source: Value(SnapshotSource.manual.name),
+        source: Value(SnapshotSource.manual),
       ));
       await (_db.update(_db.assets)..where((a) => a.id.equals(assetId)))
           .write(AssetsCompanion(

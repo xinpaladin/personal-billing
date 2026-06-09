@@ -37,7 +37,14 @@ void main() {
     });
 
     test('canParse detects ABC headers', () {
-      expect(parser.canParse('', ['交易日期', '收入金额', '支出金额']), isTrue);
+      expect(
+        parser.canParse('', ['交易日期', '收入金额', '支出金额', '对方户名']),
+        isTrue,
+      );
+      expect(
+        parser.canParse('', ['交易日期', '收入金额', '支出金额', '交易行名']),
+        isTrue,
+      );
     });
   });
 

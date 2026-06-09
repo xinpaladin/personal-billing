@@ -6,6 +6,10 @@ import '../parser/alipay_parser.dart';
 import '../parser/abc_parser.dart';
 import '../parser/boc_parser.dart';
 import '../parser/icbc_parser.dart';
+import '../parser/bocom_parser.dart';
+import '../parser/citic_parser.dart';
+import '../parser/pingan_parser.dart';
+import '../parser/unionpay_parser.dart';
 
 final parserRegistryProvider = Provider<ParserRegistry>((ref) {
   return ParserRegistry([
@@ -14,5 +18,9 @@ final parserRegistryProvider = Provider<ParserRegistry>((ref) {
     AbcParser(),
     BocParser(),
     IcbcParser(),
+    BocomParser(),
+    CiticParser(),
+    PinganParser(),
+    UnionpayParser(),
   ]);
 });

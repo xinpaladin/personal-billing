@@ -1,13 +1,13 @@
 enum BillSource {
   wechat,
   alipay,
-  cloudpay,
   abc,
   boc,
   icbc,
   bocom,
   citic,
   pingan,
+  unionpay,
   manual,
 }
 

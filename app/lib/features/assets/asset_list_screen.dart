@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/constants.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/asset_repository.dart';
 
@@ -64,14 +65,22 @@ class AssetListScreen extends ConsumerWidget {
   }
 }
 
-String _icon(String t) => switch (t) {
-      'bank_account' => '银', 'alipay_balance' => '支',
-      'wechat_balance' => '微', 'investment' => '投',
-      'cash' => '现', 'real_estate' => '房', _ => '资',
+String _icon(AssetType t) => switch (t) {
+      AssetType.bankAccount => '银',
+      AssetType.alipayBalance => '支',
+      AssetType.wechatBalance => '微',
+      AssetType.investment => '投',
+      AssetType.cash => '现',
+      AssetType.realEstate => '房',
+      _ => '资',
     };
 
-String _label(String t) => switch (t) {
-      'bank_account' => '银行账户', 'alipay_balance' => '支付宝',
-      'wechat_balance' => '微信钱包', 'investment' => '投资理财',
-      'cash' => '现金', 'real_estate' => '房产', _ => '其他',
+String _label(AssetType t) => switch (t) {
+      AssetType.bankAccount => '银行账户',
+      AssetType.alipayBalance => '支付宝',
+      AssetType.wechatBalance => '微信钱包',
+      AssetType.investment => '投资理财',
+      AssetType.cash => '现金',
+      AssetType.realEstate => '房产',
+      _ => '其他',
     };

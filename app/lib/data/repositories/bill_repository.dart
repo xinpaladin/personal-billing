@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
 import '../database/database.dart';
 import '../../core/constants.dart';
 import '../models/unified_bill.dart';
@@ -23,7 +27,7 @@ class DriftBillRepository implements BillRepository {
 
   @override
   Stream<List<UnifiedBill>> watchBySource(BillSource source) =>
-      (_db.select(_db.bills)..where((b) => b.source.equals(source.name)))
+      (_db.select(_db.bills)..where((b) => b.source.equalsValue(source)))
           .watch()
           .map(_toUnified);
 
@@ -45,8 +49,8 @@ class DriftBillRepository implements BillRepository {
     await _db.into(_db.bills).insert(BillsCompanion(
       id: Value(bill.id),
       importId: Value.absentIfNull(bill.importId),
-      source: Value(bill.source.name),
-      direction: Value(bill.direction.name),
+      source: Value(bill.source),
+      direction: Value(bill.direction),
       amount: Value(bill.amount),
       transactionAt: Value(bill.transactionAt),
       description: Value(bill.description),
@@ -54,13 +58,15 @@ class DriftBillRepository implements BillRepository {
       category: Value.absentIfNull(bill.category),
       paymentMethod: Value.absentIfNull(bill.paymentMethod),
       referenceNo: Value.absentIfNull(bill.referenceNo),
-      status: Value(bill.status.name),
+      status: Value(bill.status),
       rawData: Value.absentIfNull(bill.rawData),
       sourceFile: Value.absentIfNull(bill.sourceFile),
       notes: Value.absentIfNull(bill.notes),
       createdAt: Value(bill.createdAt),
       updatedAt: Value(bill.updatedAt),
     ));
+    await _db.enqueueSync('bills', bill.id, 'insert',
+        jsonEncode(_billPayload(bill)));
     return bill.id;
   }
 
@@ -68,7 +74,7 @@ class DriftBillRepository implements BillRepository {
   Future<void> update(String id, UnifiedBill bill) async {
     await (_db.update(_db.bills)..where((b) => b.id.equals(id)))
         .write(BillsCompanion(
-      direction: Value(bill.direction.name),
+      direction: Value(bill.direction),
       amount: Value(bill.amount),
       transactionAt: Value(bill.transactionAt),
       description: Value(bill.description),
@@ -76,15 +82,18 @@ class DriftBillRepository implements BillRepository {
       category: Value.absentIfNull(bill.category),
       paymentMethod: Value.absentIfNull(bill.paymentMethod),
       referenceNo: Value.absentIfNull(bill.referenceNo),
-      status: Value(bill.status.name),
+      status: Value(bill.status),
       notes: Value.absentIfNull(bill.notes),
       updatedAt: Value(DateTime.now()),
     ));
+    await _db.enqueueSync('bills', id, 'update',
+        jsonEncode(_billPayload(bill)));
   }
 
   @override
   Future<void> delete(String id) async {
     await (_db.delete(_db.bills)..where((b) => b.id.equals(id))).go();
+    await _db.enqueueSync('bills', id, 'delete', '{}');
   }
 
   @override
@@ -92,6 +101,18 @@ class DriftBillRepository implements BillRepository {
     await (_db.delete(_db.bills)..where((b) => b.importId.equals(importId)))
         .go();
   }
+
+  Map<String, dynamic> _billPayload(UnifiedBill b) => {
+        'source': b.source.name,
+        'direction': b.direction.name,
+        'amount': b.amount,
+        'transactionAt': b.transactionAt.toIso8601String(),
+        'description': b.description,
+        'counterparty': b.counterparty,
+        'category': b.category,
+        'status': b.status.name,
+        'notes': b.notes,
+      };
 }
 
 List<UnifiedBill> _toUnified(Iterable<Bill> rows) {
@@ -103,8 +124,8 @@ UnifiedBill _fromRow(Bill row) {
   return UnifiedBill(
     id: row.id,
     importId: row.importId,
-    source: BillSource.values.byName(row.source),
-    direction: BillDirection.values.byName(row.direction),
+    source: row.source,
+    direction: row.direction,
     amount: row.amount,
     currency: row.currency,
     transactionAt: row.transactionAt,
@@ -114,7 +135,7 @@ UnifiedBill _fromRow(Bill row) {
     category: row.category,
     paymentMethod: row.paymentMethod,
     referenceNo: row.referenceNo,
-    status: BillStatus.values.byName(row.status),
+    status: row.status,
     rawData: row.rawData,
     sourceFile: row.sourceFile,
     notes: row.notes,

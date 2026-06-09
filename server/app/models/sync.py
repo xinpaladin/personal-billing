@@ -18,6 +18,7 @@ class SyncRecord(Base):
     record_id: Mapped[str] = mapped_column(String(100), nullable=False)
     action: Mapped[str] = mapped_column(String(20), nullable=False)
     payload: Mapped[str] = mapped_column(nullable=False)
+    client_ts: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     server_ts: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

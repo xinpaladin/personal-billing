@@ -54,23 +54,15 @@ class WechatParser extends BillParser {
   }
 
   _Columns _mapColumns(List<String> headers) {
-    int find(String... names) {
-      for (final name in names) {
-        final i = headers.indexWhere((h) => h.contains(name));
-        if (i >= 0) return i;
-      }
-      return -1;
-    }
-
     return _Columns(
-      transactionAt: find('交易时间'),
-      direction: find('收/支'),
-      counterparty: find('交易对方', '对方'),
-      description: find('商品', '说明'),
-      amount: find('金额'),
-      paymentMethod: find('支付方式'),
-      status: find('当前状态', '状态'),
-      referenceNo: find('交易单号', '单号'),
+      transactionAt: findColumnIndex(headers, ['交易时间']),
+      direction: findColumnIndex(headers, ['收/支']),
+      counterparty: findColumnIndex(headers, ['交易对方', '对方']),
+      description: findColumnIndex(headers, ['商品', '说明']),
+      amount: findColumnIndex(headers, ['金额']),
+      paymentMethod: findColumnIndex(headers, ['支付方式']),
+      status: findColumnIndex(headers, ['当前状态', '状态']),
+      referenceNo: findColumnIndex(headers, ['交易单号', '单号']),
     );
   }
 
