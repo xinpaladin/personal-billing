@@ -1,25 +1,18 @@
-# Docs 导航
+# 文档
 
-personal-billing 文档索引。推荐按以下顺序阅读。
+状态：有效。
 
-## 快速入门
+每次任务都读根目录 [AGENTS.md](../AGENTS.md)。用到业务词时再读 [GLOSSARY.md](./GLOSSARY.md)。
 
-1. **[SRS.md](./SRS.md)** — 软件需求规格。系统功能、用户场景、验收标准。
-2. **[architecture.md](./architecture.md)** — 系统架构。总体拓扑、分层设计、模块职责、API 概要。
+按任务再打开：
 
-## 深入阅读
+- 看要做什么：[product/overview.md](./product/overview.md)。改某个已划分的模块时，再读 `product/modules/<模块>/overview.md`。
+- 看现在有没有这块能力：[architecture/current.md](./architecture/current.md)。
+- 改目标结构：[architecture/target.md](./architecture/target.md)。若推翻已接受的决定，新写一条决策。
+- 改写法：只打开 [standards/](./standards/) 里的那一篇。
 
-3. **[data-model.md](./data-model.md)** — 数据模型。枚举、ER 图、SQLite/PostgreSQL 表结构。
-4. **[decisions.md](./decisions.md)** — 技术决策记录（ADR）。选型理由与备选方案。
-5. **[phasing.md](./phasing.md)** — 交付分期。P0-P3 范围、验收清单、风险矩阵。
+不预先读 [research/](./research/) 和其他模块的长文。
 
-## 变更记录
+## 产品需求与技术栈
 
-6. **[changelog.md](./changelog.md)** — Bug 修复、架构变更、重要更新。
-
-## 约定
-
-- 技术栈：Flutter (Dart) + FastAPI (Python) + PostgreSQL
-- 枚举定义以 `data-model.md` 为准
-- 架构图、API 端点以 `architecture.md` 为准
-- 冲突时以各文档独立声明为准（如 ADR 覆盖架构文档）
+产品需求见 [product/overview.md](./product/overview.md)。当前是桌面 + App、本地优先；账号和云端延后，以 [decisions/0012-current-product-scope.md](./decisions/0012-current-product-scope.md) 为准。技术栈见 [decisions/0002-tech-stack.md](./decisions/0002-tech-stack.md) 与 [architecture/tech-stack.md](./architecture/tech-stack.md)。
