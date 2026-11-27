@@ -19,7 +19,8 @@ class WechatParser extends BillParser {
   @override
   bool canParse(String filePath, List<String> headers) {
     final h = headers.join(',').toLowerCase();
-    return h.contains('微信') || h.contains('wechat') ||
+    return h.contains('微信') ||
+        h.contains('wechat') ||
         (h.contains('交易时间') && h.contains('收/支'));
   }
 
@@ -30,7 +31,8 @@ class WechatParser extends BillParser {
 
     final headers = rows.first.map((h) => h.toString().trim()).toList();
     final dataRows = rows.skip(1).where((r) => r.isNotEmpty).toList();
-    if (dataRows.isEmpty) throw ParseException('No data rows', fileName: filePath);
+    if (dataRows.isEmpty)
+      throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
     final bills = <UnifiedBill>[];
@@ -66,9 +68,11 @@ class WechatParser extends BillParser {
     );
   }
 
-  UnifiedBill _rowToBill(List<dynamic> row, _Columns c, String fileName, int rowIndex) {
+  UnifiedBill _rowToBill(
+      List<dynamic> row, _Columns c, String fileName, int rowIndex) {
     final now = DateTime.now();
-    String col(int i) => i >= 0 && i < row.length ? row[i].toString().trim() : '';
+    String col(int i) =>
+        i >= 0 && i < row.length ? row[i].toString().trim() : '';
 
     final rawAmount = col(c.amount).replaceAll(RegExp(r'[¥,，]'), '').trim();
     final amount = double.tryParse(rawAmount) ?? 0.0;
@@ -111,8 +115,14 @@ class WechatParser extends BillParser {
 }
 
 class _Columns {
-  final int transactionAt, direction, counterparty, description, amount,
-      paymentMethod, status, referenceNo;
+  final int transactionAt,
+      direction,
+      counterparty,
+      description,
+      amount,
+      paymentMethod,
+      status,
+      referenceNo;
   const _Columns({
     required this.transactionAt,
     required this.direction,

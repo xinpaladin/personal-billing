@@ -83,9 +83,11 @@ class UnifiedBill {
       transactionAt: transactionAt ?? this.transactionAt,
       bookedAt: clearBookedAt ? null : (bookedAt ?? this.bookedAt),
       description: description ?? this.description,
-      counterparty: clearCounterparty ? null : (counterparty ?? this.counterparty),
+      counterparty:
+          clearCounterparty ? null : (counterparty ?? this.counterparty),
       category: clearCategory ? null : (category ?? this.category),
-      paymentMethod: clearPaymentMethod ? null : (paymentMethod ?? this.paymentMethod),
+      paymentMethod:
+          clearPaymentMethod ? null : (paymentMethod ?? this.paymentMethod),
       referenceNo: clearReferenceNo ? null : (referenceNo ?? this.referenceNo),
       status: status ?? this.status,
       rawData: rawData ?? this.rawData,

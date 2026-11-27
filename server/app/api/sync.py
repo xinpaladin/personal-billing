@@ -1,4 +1,5 @@
 """Sync endpoints: push and pull change records."""
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +20,9 @@ async def push(
 ):
     try:
         server_ts = await sync_service.push(
-            db, user_id, req.device_id,
+            db,
+            user_id,
+            req.device_id,
             [c.model_dump() for c in req.changes],
         )
     except ValueError as e:
@@ -34,8 +37,4 @@ async def pull(
     db: AsyncSession = Depends(get_db),
 ):
     changes = await sync_service.pull(db, user_id, since)
-    return SyncPullResponse(
-        changes=[
-            SyncChangeWithTs(**c) for c in changes
-        ]
-    )
+    return SyncPullResponse(changes=[SyncChangeWithTs(**c) for c in changes])

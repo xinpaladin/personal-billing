@@ -17,8 +17,10 @@ class Bills extends Table {
   TextColumn get id => text().clientDefault(() => _uuid.v4())();
   TextColumn get importId => text().nullable()();
 
-  TextColumn get source => text().map(const EnumNameConverter(BillSource.values))();
-  TextColumn get direction => text().map(const EnumNameConverter(BillDirection.values))();
+  TextColumn get source =>
+      text().map(const EnumNameConverter(BillSource.values))();
+  TextColumn get direction =>
+      text().map(const EnumNameConverter(BillDirection.values))();
 
   RealColumn get amount => real()();
   TextColumn get currency => text().withDefault(const Constant('CNY'))();
@@ -51,7 +53,8 @@ class Bills extends Table {
 
 class ImportRecords extends Table {
   TextColumn get id => text().clientDefault(() => _uuid.v4())();
-  TextColumn get source => text().map(const EnumNameConverter(BillSource.values))();
+  TextColumn get source =>
+      text().map(const EnumNameConverter(BillSource.values))();
   TextColumn get originalName => text()();
   TextColumn get storedPath => text()();
   IntColumn get fileSize => integer()();
@@ -59,7 +62,8 @@ class ImportRecords extends Table {
   IntColumn get rowCount => integer()();
   IntColumn get importedCount => integer().withDefault(const Constant(0))();
   IntColumn get skippedCount => integer().withDefault(const Constant(0))();
-  TextColumn get status => text().map(const EnumNameConverter(ImportStatus.values))();
+  TextColumn get status =>
+      text().map(const EnumNameConverter(ImportStatus.values))();
   TextColumn get errors => text().nullable()();
   DateTimeColumn get importedAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get rolledBackAt => dateTime().nullable()();
@@ -89,8 +93,10 @@ class Tags extends Table {
 // ─── Bill-Tag Junction ────────────────────────────────────
 
 class BillTags extends Table {
-  TextColumn get billId => text().references(Bills, #id, onDelete: KeyAction.cascade)();
-  TextColumn get tagId => text().references(Tags, #id, onDelete: KeyAction.cascade)();
+  TextColumn get billId =>
+      text().references(Bills, #id, onDelete: KeyAction.cascade)();
+  TextColumn get tagId =>
+      text().references(Tags, #id, onDelete: KeyAction.cascade)();
 
   @override
   Set<Column> get primaryKey => {billId, tagId};
@@ -101,7 +107,8 @@ class BillTags extends Table {
 class Assets extends Table {
   TextColumn get id => text().clientDefault(() => _uuid.v4())();
   TextColumn get name => text()();
-  TextColumn get type => text().map(const EnumNameConverter(AssetType.values))();
+  TextColumn get type =>
+      text().map(const EnumNameConverter(AssetType.values))();
   RealColumn get balance => real().withDefault(const Constant(0))();
   TextColumn get currency => text().withDefault(const Constant('CNY'))();
   TextColumn get institution => text().nullable()();
@@ -119,10 +126,12 @@ class Assets extends Table {
 
 class AssetSnapshots extends Table {
   TextColumn get id => text().clientDefault(() => _uuid.v4())();
-  TextColumn get assetId => text().references(Assets, #id, onDelete: KeyAction.cascade)();
+  TextColumn get assetId =>
+      text().references(Assets, #id, onDelete: KeyAction.cascade)();
   RealColumn get balance => real()();
   DateTimeColumn get recordedAt => dateTime()();
-  TextColumn get source => text().map(const EnumNameConverter(SnapshotSource.values))();
+  TextColumn get source =>
+      text().map(const EnumNameConverter(SnapshotSource.values))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -142,7 +151,15 @@ class SyncQueue extends Table {
 // ─── Database ─────────────────────────────────────────────
 
 @DriftDatabase(
-  tables: [Bills, ImportRecords, Tags, BillTags, Assets, AssetSnapshots, SyncQueue],
+  tables: [
+    Bills,
+    ImportRecords,
+    Tags,
+    BillTags,
+    Assets,
+    AssetSnapshots,
+    SyncQueue
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -158,21 +175,20 @@ class AppDatabase extends _$AppDatabase {
       );
 
   // Sync queue queries
-  Future<List<SyncQueueData>> allSyncQueueItems() =>
-      select(syncQueue).get();
+  Future<List<SyncQueueData>> allSyncQueueItems() => select(syncQueue).get();
 
   Future<void> deleteSyncQueueItems(List<int> ids) async {
     await (delete(syncQueue)..where((t) => t.id.isIn(ids))).go();
   }
 
-  Future<void> enqueueSync(String table, String recordId,
-      String action, String payload) async {
+  Future<void> enqueueSync(
+      String table, String recordId, String action, String payload) async {
     await into(syncQueue).insert(SyncQueueCompanion(
-          syncTable: Value(table),
-          recordId: Value(recordId),
-          action: Value(action),
-          payload: Value(payload),
-        ));
+      syncTable: Value(table),
+      recordId: Value(recordId),
+      action: Value(action),
+      payload: Value(payload),
+    ));
   }
 
   Future<void> upsertSyncChange(
@@ -184,8 +200,7 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<void> deleteBySyncChange(
-      String tableName, String recordId) async {
+  Future<void> deleteBySyncChange(String tableName, String recordId) async {
     if (tableName == 'bills') {
       await (delete(bills)..where((t) => t.id.equals(recordId))).go();
     } else if (tableName == 'assets') {

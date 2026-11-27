@@ -3,23 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants.dart';
-import '../../data/database/database.dart';
-import '../../data/repositories/asset_repository.dart';
-
-final _assetRepoProvider = Provider<AssetRepository>((ref) {
-  throw UnimplementedError('Override before use');
-});
-
-final _assetsProvider = StreamProvider<List<Asset>>((ref) {
-  return ref.watch(_assetRepoProvider).watchAll();
-});
+import '../../data/providers/asset_providers.dart';
 
 class AssetListScreen extends ConsumerWidget {
   const AssetListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final assetsAsync = ref.watch(_assetsProvider);
+    final assetsAsync = ref.watch(allAssetsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('资产')),
@@ -39,7 +30,8 @@ class AssetListScreen extends ConsumerWidget {
               child: Column(children: [
                 const Text('净资产', style: TextStyle(fontSize: 14)),
                 Text('¥ ${netWorth.toStringAsFixed(2)}',
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    style: const TextStyle(
+                        fontSize: 28, fontWeight: FontWeight.bold)),
               ]),
             ),
             Expanded(
@@ -47,6 +39,7 @@ class AssetListScreen extends ConsumerWidget {
                 itemCount: list.length,
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (_, i) => ListTile(
+                  onTap: () => context.push('/assets/${list[i].id}'),
                   leading: CircleAvatar(child: Text(_icon(list[i].type))),
                   title: Text(list[i].name),
                   subtitle: Text(list[i].institution ?? _label(list[i].type)),

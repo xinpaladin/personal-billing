@@ -6,7 +6,8 @@ class AppException implements Exception {
   const AppException(this.message, {this.details, this.original});
 
   @override
-  String toString() => 'AppException: $message${details != null ? ' ($details)' : ''}';
+  String toString() =>
+      'AppException: $message${details != null ? ' ($details)' : ''}';
 }
 
 class ParseException extends AppException {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../data/providers/auth_provider.dart';
+import '../../domain/providers/sync_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -12,27 +14,55 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _syncPassCtrl = TextEditingController();
+  final _syncPassConfirmCtrl = TextEditingController();
   var _isRegister = false;
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
+    _syncPassCtrl.dispose();
+    _syncPassConfirmCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
-    if (email.isEmpty || password.isEmpty) return;
+    final syncPass = _syncPassCtrl.text;
+    if (email.isEmpty || password.isEmpty || syncPass.isEmpty) return;
+    if (_isRegister && syncPass != _syncPassConfirmCtrl.text) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('两次同步密码不一致')),
+        );
+      }
+      return;
+    }
 
     final notifier = ref.read(authStateProvider.notifier);
     try {
       if (_isRegister) {
-        await notifier.register(email: email, password: password);
+        await notifier.register(
+          email: email,
+          password: password,
+          syncPassphrase: syncPass,
+        );
       } else {
-        await notifier.login(email: email, password: password);
+        await notifier.login(
+          email: email,
+          password: password,
+          syncPassphrase: syncPass,
+        );
       }
+      if (!mounted) return;
+      final loggedIn =
+          ref.read(authStateProvider).status == AuthStatus.loggedIn;
+      if (loggedIn) {
+        await ref.read(syncStateProvider.notifier).syncNow();
+      }
+      if (loggedIn && context.mounted) context.pop();
     } on Exception {
       // Error is already set in state
     }
@@ -69,14 +99,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             TextField(
               controller: _passwordCtrl,
               decoration: const InputDecoration(
-                labelText: '密码',
+                labelText: '账号密码',
                 prefixIcon: Icon(Icons.lock_outlined),
                 border: OutlineInputBorder(),
               ),
               obscureText: true,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
+              textInputAction: TextInputAction.next,
             ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _syncPassCtrl,
+              decoration: const InputDecoration(
+                labelText: '同步密码',
+                helperText: '用于加密云端数据，请牢记；多设备需使用相同同步密码',
+                prefixIcon: Icon(Icons.vpn_key_outlined),
+                border: OutlineInputBorder(),
+              ),
+              obscureText: true,
+              textInputAction: TextInputAction.next,
+            ),
+            if (_isRegister) ...[
+              const SizedBox(height: 16),
+              TextField(
+                controller: _syncPassConfirmCtrl,
+                decoration: const InputDecoration(
+                  labelText: '确认同步密码',
+                  prefixIcon: Icon(Icons.vpn_key_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                obscureText: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submit(),
+              ),
+            ],
             if (authState.errorMessage != null) ...[
               const SizedBox(height: 16),
               Text(

@@ -26,7 +26,8 @@ class PinganParser extends BillParser {
 
     final headers = rows.first.map((h) => h.toString().trim()).toList();
     final dataRows = rows.skip(1).where((r) => r.isNotEmpty).toList();
-    if (dataRows.isEmpty) throw ParseException('No data rows', fileName: filePath);
+    if (dataRows.isEmpty)
+      throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
     final bills = <UnifiedBill>[];
@@ -60,7 +61,8 @@ class PinganParser extends BillParser {
   UnifiedBill _rowToBill(
       List<dynamic> row, _Columns c, String fileName, int rowIndex) {
     final now = DateTime.now();
-    String col(int i) => i >= 0 && i < row.length ? row[i].toString().trim() : '';
+    String col(int i) =>
+        i >= 0 && i < row.length ? row[i].toString().trim() : '';
 
     final dtStr = '${col(c.transactionDate)} ${col(c.transactionTime)}'.trim();
     final transactionAt = DateTime.tryParse(dtStr);
@@ -72,12 +74,17 @@ class PinganParser extends BillParser {
     final amount = income > 0 ? income : expense;
 
     return UnifiedBill(
-      id: _shortUuid(), source: BillSource.pingan, direction: direction,
-      amount: amount, transactionAt: transactionAt,
+      id: _shortUuid(),
+      source: BillSource.pingan,
+      direction: direction,
+      amount: amount,
+      transactionAt: transactionAt,
       description: col(c.description),
       counterparty: col(c.counterparty).nullIfEmpty,
       status: BillStatus.completed,
-      sourceFile: fileName, createdAt: now, updatedAt: now,
+      sourceFile: fileName,
+      createdAt: now,
+      updatedAt: now,
     );
   }
 
@@ -94,11 +101,18 @@ class PinganParser extends BillParser {
 }
 
 class _Columns {
-  final int transactionDate, transactionTime, counterparty, description,
-      incomeAmount, expenseAmount;
+  final int transactionDate,
+      transactionTime,
+      counterparty,
+      description,
+      incomeAmount,
+      expenseAmount;
   const _Columns({
-    required this.transactionDate, required this.transactionTime,
-    required this.counterparty, required this.description,
-    required this.incomeAmount, required this.expenseAmount,
+    required this.transactionDate,
+    required this.transactionTime,
+    required this.counterparty,
+    required this.description,
+    required this.incomeAmount,
+    required this.expenseAmount,
   });
 }

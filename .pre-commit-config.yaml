@@ -1,0 +1,42 @@
+# Python tools run inside server/.venv/ (see scripts/venv.sh).
+#
+# One-time setup:
+#   ./scripts/setup-dev.sh
+#
+# Manual:
+#   source server/.venv/bin/activate
+#   pre-commit run --all-files
+#   pre-commit run --hook-stage pre-push --all-files
+#   ./scripts/verify.sh
+
+default_install_hook_types:
+  - pre-commit
+  - pre-push
+
+repos:
+  # ── commit: auto-format ──────────────────────────────────
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format (server/.venv)
+        entry: scripts/ruff-format.sh
+        language: system
+        types: [python]
+        files: ^server/.*\.py$
+
+      - id: dart-format
+        name: dart format (app)
+        entry: dart format
+        language: system
+        types: [dart]
+        files: ^app/.*\.dart$
+
+  # ── pre-push: analyze + tests ────────────────────────────
+  - repo: local
+    hooks:
+      - id: verify
+        name: Flutter analyze/test + server pytest (server/.venv)
+        entry: scripts/verify.sh
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' as drift;
 
 import 'database_provider.dart';
 import '../database/database.dart';
+import '../models/unified_bill.dart';
 import '../../core/constants.dart';
 
 // ─── CRUD ─────────────────────────────────────────────────
@@ -32,11 +33,10 @@ final deleteBillsByImportProvider = Provider((ref) {
 
 // ─── Bill by ID ───────────────────────────────────────────
 
-final billByIdProvider =
-    StreamProvider.family<UnifiedBill?, String>((ref, id) {
+final billByIdProvider = StreamProvider.family<UnifiedBill?, String>((ref, id) {
   final db = ref.watch(databaseProvider);
   return (db.select(db.bills)..where((b) => b.id.equals(id))).watch().map(
-        (rows) => rows.isEmpty ? null : _billFromRow(rows.first),
+        (rows) => rows.isEmpty ? null : billFromRow(rows.first),
       );
 });
 
@@ -47,13 +47,12 @@ final billsByImportProvider =
   final db = ref.watch(databaseProvider);
   return (db.select(db.bills)..where((b) => b.importId.equals(importId)))
       .watch()
-      .map((rows) => rows.map(_billFromRow).toList());
+      .map((rows) => rows.map(billFromRow).toList());
 });
 
 // ─── Monthly summary ──────────────────────────────────────
 
-final monthlySummaryProvider =
-    StreamProvider<Map<int, MonthlySummary>>((ref) {
+final monthlySummaryProvider = StreamProvider<Map<int, MonthlySummary>>((ref) {
   final db = ref.watch(databaseProvider);
   return db.select(db.bills).watch().map((rows) {
     final summary = <int, MonthlySummary>{};
@@ -61,8 +60,7 @@ final monthlySummaryProvider =
       final month = row.transactionAt.month;
       final entry = summary.putIfAbsent(month, () => MonthlySummary());
       entry.count++;
-      if (_parseEnum(BillDirection.values, row.direction) ==
-          BillDirection.income) {
+      if (row.direction == BillDirection.income) {
         entry.income += row.amount;
       } else {
         entry.expense += row.amount;

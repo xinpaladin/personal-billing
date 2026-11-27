@@ -1,4 +1,5 @@
 """Device management business logic."""
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 

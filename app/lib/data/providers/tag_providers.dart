@@ -9,7 +9,8 @@ import '../database/database.dart';
 final allTagsProvider = StreamProvider<List<Tag>>((ref) {
   final db = ref.watch(databaseProvider);
   return db.select(db.tags).watch().map(
-        (rows) => rows.toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
+        (rows) =>
+            rows.toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
       );
 });
 
@@ -28,10 +29,10 @@ final createTagProvider = Provider((ref) {
   final db = ref.read(databaseProvider);
   return (String name, {String? icon, String? color}) {
     return db.into(db.tags).insert(TagsCompanion(
-      name: drift.Value(name),
-      icon: drift.Value.absentIfNull(icon),
-      color: drift.Value.absentIfNull(color),
-    ));
+          name: drift.Value(name),
+          icon: drift.Value.absentIfNull(icon),
+          color: drift.Value.absentIfNull(color),
+        ));
   };
 });
 
@@ -47,9 +48,10 @@ final addTagToBillProvider = Provider((ref) {
   final db = ref.read(databaseProvider);
   return (String billId, String tagId) {
     return db.into(db.billTags).insert(
-      BillTagsCompanion(billId: drift.Value(billId), tagId: drift.Value(tagId)),
-      mode: drift.InsertMode.insertOrIgnore,
-    );
+          BillTagsCompanion(
+              billId: drift.Value(billId), tagId: drift.Value(tagId)),
+          mode: drift.InsertMode.insertOrIgnore,
+        );
   };
 });
 
@@ -66,10 +68,25 @@ final tagsForBillProvider =
     StreamProvider.family<List<Tag>, String>((ref, billId) {
   final db = ref.watch(databaseProvider);
   final query = db.select(db.billTags).join([
-    innerJoin(db.tags, db.tags.id.equalsExp(db.billTags.tagId)),
+    drift.innerJoin(db.tags, db.tags.id.equalsExp(db.billTags.tagId)),
   ])
     ..where(db.billTags.billId.equals(billId));
-  return query.watch().map((rows) => rows.map((r) => r.readTable(db.tags)).toList());
+  return query
+      .watch()
+      .map((rows) => rows.map((r) => r.readTable(db.tags)).toList());
+});
+
+// ─── Usage counts ─────────────────────────────────────────
+
+final tagUsageCountsProvider = StreamProvider<Map<String, int>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return db.select(db.billTags).watch().map((rows) {
+    final counts = <String, int>{};
+    for (final row in rows) {
+      counts[row.tagId] = (counts[row.tagId] ?? 0) + 1;
+    }
+    return counts;
+  });
 });
 
 // ─── Seed system tags ─────────────────────────────────────
@@ -77,30 +94,37 @@ final tagsForBillProvider =
 final seedSystemTagsProvider = Provider((ref) {
   final db = ref.read(databaseProvider);
   return () async {
-    final existing = await (db.select(db.tags)
-          ..where((t) => t.isSystem.equals(true)))
-        .get();
+    final existing =
+        await (db.select(db.tags)..where((t) => t.isSystem.equals(true))).get();
     if (existing.isNotEmpty) return;
 
     const preset = [
-      ('工资', '💰', '#22c55e'), ('奖金', '🎁', '#22c55e'),
-      ('投资收益', '📈', '#22c55e'), ('退款', '↩️', '#22c55e'),
+      ('工资', '💰', '#22c55e'),
+      ('奖金', '🎁', '#22c55e'),
+      ('投资收益', '📈', '#22c55e'),
+      ('退款', '↩️', '#22c55e'),
       ('其他收入', '💵', '#22c55e'),
-      ('餐饮', '🍜', '#ef4444'), ('交通', '🚗', '#ef4444'),
-      ('购物', '🛒', '#ef4444'), ('住房', '🏠', '#ef4444'),
-      ('水电', '💡', '#ef4444'), ('通讯', '📱', '#ef4444'),
-      ('医疗', '🏥', '#ef4444'), ('教育', '📚', '#ef4444'),
-      ('娱乐', '🎮', '#ef4444'), ('人情', '🎀', '#ef4444'),
-      ('日用', '🧹', '#ef4444'), ('其他', '📌', '#ef4444'),
+      ('餐饮', '🍜', '#ef4444'),
+      ('交通', '🚗', '#ef4444'),
+      ('购物', '🛒', '#ef4444'),
+      ('住房', '🏠', '#ef4444'),
+      ('水电', '💡', '#ef4444'),
+      ('通讯', '📱', '#ef4444'),
+      ('医疗', '🏥', '#ef4444'),
+      ('教育', '📚', '#ef4444'),
+      ('娱乐', '🎮', '#ef4444'),
+      ('人情', '🎀', '#ef4444'),
+      ('日用', '🧹', '#ef4444'),
+      ('其他', '📌', '#ef4444'),
     ];
 
     for (final (name, icon, color) in preset) {
       await db.into(db.tags).insert(TagsCompanion(
-        name: drift.Value(name),
-        icon: drift.Value(icon),
-        color: drift.Value(color),
-        isSystem: const drift.Value(true),
-      ));
+            name: drift.Value(name),
+            icon: drift.Value(icon),
+            color: drift.Value(color),
+            isSystem: const drift.Value(true),
+          ));
     }
   };
 });

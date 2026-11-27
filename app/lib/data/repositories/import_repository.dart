@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart';
+
 import '../database/database.dart';
 import '../../core/constants.dart';
 
@@ -23,8 +25,8 @@ class DriftImportRepository implements ImportRepository {
 
   @override
   Stream<List<ImportRecord>> watchAll() =>
-      _db.select(_db.importRecords).watch().map((rows) => rows.toList()
-        ..sort((a, b) => b.importedAt.compareTo(a.importedAt)));
+      _db.select(_db.importRecords).watch().map((rows) =>
+          rows.toList()..sort((a, b) => b.importedAt.compareTo(a.importedAt)));
 
   @override
   Stream<ImportRecord?> watchById(String id) =>
@@ -40,20 +42,20 @@ class DriftImportRepository implements ImportRepository {
     required int fileSize,
     String? fileHash,
   }) async {
-    final idList = await _db.into(_db.importRecords).insertReturning(
-      ImportRecordsCompanion(
-        source: Value(source.name),
-        originalName: Value(originalName),
-        storedPath: Value(storedPath),
-        fileSize: Value(fileSize),
-        fileHash: Value.absentIfNull(fileHash),
-        rowCount: const Value(0),
-        importedCount: const Value(0),
-        skippedCount: const Value(0),
-        status: Value(ImportStatus.importing.name),
-      ),
-    );
-    return idList.first.id;
+    final row = await _db.into(_db.importRecords).insertReturning(
+          ImportRecordsCompanion(
+            source: Value(source),
+            originalName: Value(originalName),
+            storedPath: Value(storedPath),
+            fileSize: Value(fileSize),
+            fileHash: Value.absentIfNull(fileHash),
+            rowCount: const Value(0),
+            importedCount: const Value(0),
+            skippedCount: const Value(0),
+            status: const Value(ImportStatus.importing),
+          ),
+        );
+    return row.id;
   }
 
   @override
@@ -63,7 +65,7 @@ class DriftImportRepository implements ImportRepository {
       required int rowCount}) async {
     await (_db.update(_db.importRecords)..where((r) => r.id.equals(id)))
         .write(ImportRecordsCompanion(
-      status: Value(ImportStatus.done.name),
+      status: const Value(ImportStatus.done),
       importedCount: Value(imported),
       skippedCount: Value(skipped),
       rowCount: Value(rowCount),
@@ -74,7 +76,7 @@ class DriftImportRepository implements ImportRepository {
   Future<void> markFailed(String id, String? errorMessage) async {
     await (_db.update(_db.importRecords)..where((r) => r.id.equals(id)))
         .write(ImportRecordsCompanion(
-      status: Value(ImportStatus.partialFail.name),
+      status: const Value(ImportStatus.partialFail),
       errors: Value.absentIfNull(errorMessage),
     ));
   }
@@ -84,8 +86,8 @@ class DriftImportRepository implements ImportRepository {
     await _db.transaction(() async {
       await (_db.delete(_db.bills)..where((b) => b.importId.equals(id))).go();
       await (_db.update(_db.importRecords)..where((r) => r.id.equals(id)))
-          .write(ImportRecordsCompanion(
-        status: Value(ImportStatus.rolledBack.name),
+          .write(const ImportRecordsCompanion(
+        status: Value(ImportStatus.rolledBack),
       ));
     });
   }

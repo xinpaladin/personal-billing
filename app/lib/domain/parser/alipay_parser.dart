@@ -20,7 +20,8 @@ class AlipayParser extends BillParser {
   @override
   bool canParse(String filePath, List<String> headers) {
     final h = headers.join(',').toLowerCase();
-    return h.contains('支付宝') || h.contains('alipay') ||
+    return h.contains('支付宝') ||
+        h.contains('alipay') ||
         (h.contains('交易号') && h.contains('交易对方'));
   }
 
@@ -31,7 +32,8 @@ class AlipayParser extends BillParser {
 
     final headers = rows.first.map((h) => h.toString().trim()).toList();
     final dataRows = rows.skip(1).where((r) => r.isNotEmpty).toList();
-    if (dataRows.isEmpty) throw ParseException('No data rows', fileName: filePath);
+    if (dataRows.isEmpty)
+      throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
     final bills = <UnifiedBill>[];
@@ -68,9 +70,11 @@ class AlipayParser extends BillParser {
     );
   }
 
-  UnifiedBill _rowToBill(List<dynamic> row, _Columns c, String fileName, int rowIndex) {
+  UnifiedBill _rowToBill(
+      List<dynamic> row, _Columns c, String fileName, int rowIndex) {
     final now = DateTime.now();
-    String col(int i) => i >= 0 && i < row.length ? row[i].toString().trim() : '';
+    String col(int i) =>
+        i >= 0 && i < row.length ? row[i].toString().trim() : '';
 
     final rawAmount = col(c.amount).replaceAll(RegExp(r'[¥,，]'), '').trim();
     final amount = double.tryParse(rawAmount) ?? 0.0;
@@ -120,8 +124,15 @@ class AlipayParser extends BillParser {
 }
 
 class _Columns {
-  final int referenceNo, transactionAt, direction, counterparty, description,
-      amount, status, category, notes;
+  final int referenceNo,
+      transactionAt,
+      direction,
+      counterparty,
+      description,
+      amount,
+      status,
+      category,
+      notes;
   const _Columns({
     required this.referenceNo,
     required this.transactionAt,

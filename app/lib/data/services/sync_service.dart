@@ -48,9 +48,8 @@ class SyncChangeWithTs {
       recordId: json['record_id'],
       action: json['action'],
       payload: json['payload'],
-      clientTs: json['client_ts'] != null
-          ? DateTime.parse(json['client_ts'])
-          : null,
+      clientTs:
+          json['client_ts'] != null ? DateTime.parse(json['client_ts']) : null,
       serverTs: DateTime.parse(json['server_ts']),
     );
   }

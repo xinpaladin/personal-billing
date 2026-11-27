@@ -21,7 +21,8 @@ class ParseError {
   final String message;
   final String? rawRow;
 
-  const ParseError({required this.rowIndex, required this.message, this.rawRow});
+  const ParseError(
+      {required this.rowIndex, required this.message, this.rawRow});
 
   @override
   String toString() => 'Row $rowIndex: $message';

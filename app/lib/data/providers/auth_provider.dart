@@ -1,7 +1,11 @@
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/server_config.dart';
 import '../services/auth_service.dart';
 import '../services/sync_service.dart';
+import 'server_config_provider.dart';
+import 'sync_key_provider.dart';
 
 enum AuthStatus { unknown, loggedOut, loggingIn, loggedIn, error }
 
@@ -31,17 +35,19 @@ class AuthState {
   }
 }
 
+String _resolveBaseUrl(Ref ref) {
+  return ref.watch(serverBaseUrlProvider).value ?? ServerConfig.defaultBaseUrl;
+}
+
 final authServiceProvider = Provider<AuthService>((ref) {
-  const baseUrl = String.fromEnvironment('SERVER_URL',
-      defaultValue: 'http://10.0.2.2:8000');
-  return AuthService(baseUrl: baseUrl);
+  ref.watch(serverBaseUrlProvider);
+  return AuthService(baseUrl: _resolveBaseUrl(ref));
 });
 
 final syncServiceProvider = Provider<SyncService>((ref) {
+  ref.watch(serverBaseUrlProvider);
   final authService = ref.watch(authServiceProvider);
-  const baseUrl = String.fromEnvironment('SERVER_URL',
-      defaultValue: 'http://10.0.2.2:8000');
-  return SyncService(baseUrl: baseUrl, authService: authService);
+  return SyncService(baseUrl: _resolveBaseUrl(ref), authService: authService);
 });
 
 final authStateProvider =
@@ -68,6 +74,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> register({
     required String email,
     required String password,
+    required String syncPassphrase,
   }) async {
     state = state.copyWith(status: AuthStatus.loggingIn, clearError: true);
     try {
@@ -77,6 +84,11 @@ class AuthNotifier extends Notifier<AuthState> {
         password: password,
         deviceName: Platform.localHostname,
         platform: Platform.operatingSystem,
+      );
+      await unlockSyncKey(
+        ref,
+        syncPassphrase: syncPassphrase,
+        serverSaltB64: result.syncKeySalt,
       );
       state = AuthState(
         status: AuthStatus.loggedIn,
@@ -94,6 +106,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> login({
     required String email,
     required String password,
+    required String syncPassphrase,
   }) async {
     state = state.copyWith(status: AuthStatus.loggingIn, clearError: true);
     try {
@@ -103,6 +116,11 @@ class AuthNotifier extends Notifier<AuthState> {
         password: password,
         deviceName: Platform.localHostname,
         platform: Platform.operatingSystem,
+      );
+      await unlockSyncKey(
+        ref,
+        syncPassphrase: syncPassphrase,
+        serverSaltB64: result.syncKeySalt,
       );
       state = AuthState(
         status: AuthStatus.loggedIn,
@@ -120,6 +138,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> logout() async {
     final authService = ref.read(authServiceProvider);
     await authService.logout();
+    await ref.read(syncKeyServiceProvider).clear();
     state = const AuthState(status: AuthStatus.loggedOut);
   }
 }

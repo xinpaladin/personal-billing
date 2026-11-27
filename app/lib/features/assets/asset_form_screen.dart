@@ -3,11 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants.dart';
-import '../../data/repositories/asset_repository.dart';
-
-final _assetRepoProvider = Provider<AssetRepository>((ref) {
-  throw UnimplementedError('Override before use');
-});
+import '../../data/providers/asset_providers.dart';
 
 class AssetFormScreen extends ConsumerStatefulWidget {
   const AssetFormScreen({super.key});
@@ -50,8 +46,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
             decoration: const InputDecoration(
                 labelText: '类型', border: OutlineInputBorder()),
             items: AssetType.values
-                .map((t) =>
-                    DropdownMenuItem(value: t, child: Text(_label(t))))
+                .map((t) => DropdownMenuItem(value: t, child: Text(_label(t))))
                 .toList(),
             onChanged: (v) => setState(() => _type = v!),
           ),
@@ -62,8 +57,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                 labelText: '名称',
                 hintText: '例如：工行储蓄卡',
                 border: OutlineInputBorder()),
-            validator: (v) =>
-                v == null || v.trim().isEmpty ? '请输入名称' : null,
+            validator: (v) => v == null || v.trim().isEmpty ? '请输入名称' : null,
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -72,8 +66,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                 labelText: '余额 (¥)',
                 prefixText: '¥ ',
                 border: OutlineInputBorder()),
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -95,16 +88,20 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     );
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final balance = double.tryParse(_balanceCtrl.text.trim()) ?? 0;
-    ref.read(_assetRepoProvider).insert(
-          name: _nameCtrl.text.trim(),
-          type: _type,
-          balance: balance,
-          institution: _institutionCtrl.text.trim().nullIfEmpty,
-          notes: _notesCtrl.text.trim().nullIfEmpty,
-        );
+    final create = ref.read(createAssetProvider);
+    final assetId = await create(
+      name: _nameCtrl.text.trim(),
+      type: _type,
+      balance: balance,
+      institution: _institutionCtrl.text.trim().nullIfEmpty,
+      notes: _notesCtrl.text.trim().nullIfEmpty,
+    );
+    if (balance > 0) {
+      await ref.read(recordSnapshotProvider)(assetId, balance);
+    }
     if (context.mounted) context.pop();
   }
 

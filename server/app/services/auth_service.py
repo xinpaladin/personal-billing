@@ -2,29 +2,42 @@
 Authentication business logic: register, login, refresh, logout.
 Orchestrates CRUD operations and security primitives — never executes SQL directly.
 """
+
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
 from app.core.security import (
-    hash_password, verify_password, hash_token,
-    create_access_token, create_refresh_token, get_token_expiry,
+    hash_password,
+    verify_password,
+    hash_token,
+    create_access_token,
+    create_refresh_token,
+    get_token_expiry,
 )
 from app.crud import user_crud, device_crud, token_crud
 
 
 class AuthResult:
-    def __init__(self, access_token: str, refresh_token: str, device_id: str):
+    def __init__(
+        self,
+        access_token: str,
+        refresh_token: str,
+        device_id: str,
+        sync_key_salt: str | None = None,
+    ):
         self.access_token = access_token
         self.refresh_token = refresh_token
         self.device_id = device_id
+        self.sync_key_salt = sync_key_salt
 
 
 class AuthService:
     @staticmethod
     def _expiry_dt(token: str) -> datetime:
         from app.core.security import get_token_expiry
+
         ts = get_token_expiry(token)
         return datetime.fromtimestamp(ts, tz=timezone.utc)
 
@@ -51,7 +64,9 @@ class AuthService:
         refresh_token = create_refresh_token(str(user.id))
 
         rt = await token_crud.create_refresh_token(
-            db, user.id, device.id,
+            db,
+            user.id,
+            device.id,
             hash_token(refresh_token),
             self._expiry_dt(refresh_token),
         )
@@ -62,6 +77,7 @@ class AuthService:
             access_token=access_token,
             refresh_token=refresh_token,
             device_id=str(device.id),
+            sync_key_salt=user.sync_key_salt,
         )
 
     async def login(
@@ -84,7 +100,9 @@ class AuthService:
         refresh_token = create_refresh_token(str(user.id))
 
         rt = await token_crud.create_refresh_token(
-            db, user.id, device.id,
+            db,
+            user.id,
+            device.id,
             hash_token(refresh_token),
             self._expiry_dt(refresh_token),
         )
@@ -95,11 +113,10 @@ class AuthService:
             access_token=access_token,
             refresh_token=refresh_token,
             device_id=str(device.id),
+            sync_key_salt=user.sync_key_salt,
         )
 
-    async def refresh(
-        self, db: AsyncSession, old_refresh_token: str
-    ) -> AuthResult:
+    async def refresh(self, db: AsyncSession, old_refresh_token: str) -> AuthResult:
         from app.core.security import decode_token
 
         payload = decode_token(old_refresh_token)
@@ -122,7 +139,9 @@ class AuthService:
         new_refresh_token = create_refresh_token(user_id)
 
         await token_crud.create_refresh_token(
-            db, old_token.user_id, device_id,
+            db,
+            old_token.user_id,
+            device_id,
             hash_token(new_refresh_token),
             self._expiry_dt(new_refresh_token),
         )
@@ -141,3 +160,11 @@ class AuthService:
             await token_crud.delete_token(db, token)
             await db.commit()
             logger.info("Token revoked")
+
+
+    async def set_sync_salt(self, db: AsyncSession, user_id: str, salt: str) -> str:
+        user = await user_crud.set_sync_key_salt(db, user_id, salt)
+        return user.sync_key_salt or salt
+
+    async def get_sync_salt(self, db: AsyncSession, user_id: str) -> str | None:
+        return await user_crud.get_sync_key_salt(db, user_id)

@@ -1,9 +1,18 @@
 """Authentication endpoints: register, login, refresh, logout."""
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, RefreshRequest
+from app.schemas.auth import (
+    RegisterRequest,
+    LoginRequest,
+    TokenResponse,
+    RefreshRequest,
+    SyncSaltRequest,
+    SyncSaltResponse,
+)
+from app.core.security import get_current_user
 from app.services.auth_service import AuthService
 
 router = APIRouter()
@@ -22,6 +31,7 @@ async def register(req: RegisterRequest, db: AsyncSession = Depends(get_db)):
         access_token=result.access_token,
         refresh_token=result.refresh_token,
         device_id=result.device_id,
+        sync_key_salt=result.sync_key_salt,
     )
 
 
@@ -37,6 +47,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
         access_token=result.access_token,
         refresh_token=result.refresh_token,
         device_id=result.device_id,
+        sync_key_salt=result.sync_key_salt,
     )
 
 
@@ -57,3 +68,25 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
 async def logout(refresh_token: str, db: AsyncSession = Depends(get_db)):
     await auth_service.logout(db, refresh_token)
     return {"status": "logged_out"}
+
+
+@router.get("/sync-salt", response_model=SyncSaltResponse, summary="Get E2E sync salt")
+async def get_sync_salt(
+    user_id: str = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    salt = await auth_service.get_sync_salt(db, user_id)
+    return SyncSaltResponse(salt=salt)
+
+
+@router.put("/sync-salt", response_model=SyncSaltResponse, summary="Set E2E sync salt (first device)")
+async def put_sync_salt(
+    req: SyncSaltRequest,
+    user_id: str = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        salt = await auth_service.set_sync_salt(db, user_id, req.salt)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    return SyncSaltResponse(salt=salt)

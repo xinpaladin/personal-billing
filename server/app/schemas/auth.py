@@ -20,6 +20,15 @@ class TokenResponse(BaseModel):
     refresh_token: str
     device_id: str
     token_type: str = "bearer"
+    sync_key_salt: str | None = None
+
+
+class SyncSaltRequest(BaseModel):
+    salt: str
+
+
+class SyncSaltResponse(BaseModel):
+    salt: str | None = None
 
 
 class RefreshRequest(BaseModel):

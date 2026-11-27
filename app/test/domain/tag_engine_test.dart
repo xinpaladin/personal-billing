@@ -42,8 +42,8 @@ void main() {
   });
 
   test('tag 淘宝 as 购物', () {
-    final tags = engine.suggestTags(
-        _bill(description: '订单支付', counterparty: '淘宝网'));
+    final tags =
+        engine.suggestTags(_bill(description: '订单支付', counterparty: '淘宝网'));
     expect(tags, contains('购物'));
   });
 
@@ -76,8 +76,8 @@ void main() {
   });
 
   test('multiple matching rules', () {
-    final tags = engine.suggestTags(
-        _bill(description: '酒店住宿', counterparty: '美团'));
+    final tags =
+        engine.suggestTags(_bill(description: '酒店住宿', counterparty: '美团'));
     expect(tags, containsAll(['餐饮', '娱乐']));
   });
 }

@@ -4,9 +4,22 @@ import 'package:go_router/go_router.dart';
 
 import 'features/bills/bill_list_screen.dart';
 import 'features/bills/bill_form_screen.dart';
+import 'features/bills/merge_review_screen.dart';
 import 'features/assets/asset_list_screen.dart';
 import 'features/assets/asset_form_screen.dart';
+import 'features/assets/asset_detail_screen.dart';
+import 'features/tags/tag_list_screen.dart';
+import 'features/tags/tag_form_screen.dart';
+import 'features/tags/tag_rule_form_screen.dart';
+import 'features/settings/settings_screen.dart';
+import 'features/settings/sync_settings_screen.dart';
+import 'features/imports/import_history_screen.dart';
+import 'features/imports/import_detail_screen.dart';
+import 'features/dashboard/dashboard_screen.dart';
+import 'features/auth/login_screen.dart';
 import 'data/models/unified_bill.dart';
+import 'data/database/database.dart';
+import 'domain/tagger/tag_engine.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -18,7 +31,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/dashboard',
             pageBuilder: (context, state) => const NoTransitionPage(
-              child: Scaffold(body: Center(child: Text('概览 Dashboard'))),
+              child: DashboardScreen(),
             ),
           ),
           GoRoute(
@@ -39,6 +52,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                   child: BillFormScreen(bill: state.extra as UnifiedBill?),
                 ),
               ),
+              GoRoute(
+                path: 'merge',
+                pageBuilder: (context, state) => const MaterialPage(
+                  child: MergeReviewScreen(),
+                ),
+              ),
             ],
           ),
           GoRoute(
@@ -53,19 +72,77 @@ final routerProvider = Provider<GoRouter>((ref) {
                   child: AssetFormScreen(),
                 ),
               ),
+              GoRoute(
+                path: ':id',
+                pageBuilder: (context, state) => MaterialPage(
+                  child: AssetDetailScreen(
+                    assetId: state.pathParameters['id']!,
+                  ),
+                ),
+              ),
             ],
           ),
           GoRoute(
             path: '/tags',
             pageBuilder: (context, state) => const NoTransitionPage(
-              child: Scaffold(body: Center(child: Text('标签 Tags'))),
+              child: TagListScreen(),
             ),
+            routes: [
+              GoRoute(
+                path: 'new',
+                pageBuilder: (context, state) => const MaterialPage(
+                  child: TagFormScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'rule',
+                pageBuilder: (context, state) {
+                  final extra = state.extra as Map<String, dynamic>;
+                  return MaterialPage(
+                    child: TagRuleFormScreen(
+                      tag: extra['tag'] as Tag,
+                      existing: extra['existing'] as TagRule?,
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
           GoRoute(
             path: '/settings',
             pageBuilder: (context, state) => const NoTransitionPage(
-              child: Scaffold(body: Center(child: Text('设置 Settings'))),
+              child: SettingsScreen(),
             ),
+            routes: [
+              GoRoute(
+                path: 'imports',
+                pageBuilder: (context, state) => const MaterialPage(
+                  child: ImportHistoryScreen(),
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    pageBuilder: (context, state) => MaterialPage(
+                      child: ImportDetailScreen(
+                        importId: state.pathParameters['id']!,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'sync',
+                pageBuilder: (context, state) => const MaterialPage(
+                  child: SyncSettingsScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'login',
+                pageBuilder: (context, state) => const MaterialPage(
+                  child: LoginScreen(),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -91,7 +168,13 @@ class AppScaffold extends StatelessWidget {
           NavigationDestination(icon: Icon(Icons.settings), label: '设置'),
         ],
         onDestinationSelected: (index) {
-          final routes = ['/dashboard', '/bills', '/assets', '/tags', '/settings'];
+          final routes = [
+            '/dashboard',
+            '/bills',
+            '/assets',
+            '/tags',
+            '/settings'
+          ];
           context.go(routes[index]);
         },
       ),
@@ -115,17 +198,18 @@ class PersonalBillingApp extends ConsumerWidget {
     return MaterialApp.router(
       routerConfig: router,
       title: 'Personal Billing',
-      theme: ThemeData(
-        colorSchemeSeed: Colors.indigo,
-        useMaterial3: true,
-        brightness: Brightness.light,
-      ),
-      darkTheme: ThemeData(
-        colorSchemeSeed: Colors.indigo,
-        useMaterial3: true,
-        brightness: Brightness.dark,
-      ),
+      theme: _appTheme(Brightness.light),
+      darkTheme: _appTheme(Brightness.dark),
       debugShowCheckedModeBanner: false,
     );
   }
+}
+
+ThemeData _appTheme(Brightness brightness) {
+  return ThemeData(
+    colorSchemeSeed: Colors.indigo,
+    useMaterial3: true,
+    brightness: brightness,
+    fontFamily: 'LXGWNeoXiHeiPlus',
+  );
 }

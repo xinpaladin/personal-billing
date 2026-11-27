@@ -22,7 +22,8 @@ abstract class AssetRepository {
     String? institution,
     String? notes,
   });
-  Future<void> update(String id, {
+  Future<void> update(
+    String id, {
     String? name,
     double? balance,
     String? institution,
@@ -67,21 +68,29 @@ class DriftAssetRepository implements AssetRepository {
   }) async {
     final id = _shortUuid();
     await _db.into(_db.assets).insert(AssetsCompanion(
-      id: Value(id),
-      name: Value(name),
-      type: Value(type),
-      balance: Value(balance),
-      institution: Value.absentIfNull(institution),
-      notes: Value.absentIfNull(notes),
-    ));
-    await _db.enqueueSync('assets', id, 'insert', jsonEncode({
-      'name': name, 'type': type.name, 'balance': balance,
-      'institution': institution, 'notes': notes,
-    }));
+          id: Value(id),
+          name: Value(name),
+          type: Value(type),
+          balance: Value(balance),
+          institution: Value.absentIfNull(institution),
+          notes: Value.absentIfNull(notes),
+        ));
+    await _db.enqueueSync(
+        'assets',
+        id,
+        'insert',
+        jsonEncode({
+          'name': name,
+          'type': type.name,
+          'balance': balance,
+          'institution': institution,
+          'notes': notes,
+        }));
   }
 
   @override
-  Future<void> update(String id, {
+  Future<void> update(
+    String id, {
     String? name,
     double? balance,
     String? institution,
@@ -107,13 +116,17 @@ class DriftAssetRepository implements AssetRepository {
               : const Value.absent(),
       updatedAt: Value(DateTime.now()),
     ));
-    await _db.enqueueSync('assets', id, 'update', jsonEncode({
-      if (name != null) 'name': name,
-      if (balance != null) 'balance': balance,
-      'institution': institution,
-      if (isActive != null) 'isActive': isActive,
-      'notes': notes,
-    }));
+    await _db.enqueueSync(
+        'assets',
+        id,
+        'update',
+        jsonEncode({
+          if (name != null) 'name': name,
+          if (balance != null) 'balance': balance,
+          'institution': institution,
+          if (isActive != null) 'isActive': isActive,
+          'notes': notes,
+        }));
   }
 
   @override
@@ -126,11 +139,11 @@ class DriftAssetRepository implements AssetRepository {
   Future<void> recordSnapshot(String assetId, double balance) async {
     await _db.transaction(() async {
       await _db.into(_db.assetSnapshots).insert(AssetSnapshotsCompanion(
-        assetId: Value(assetId),
-        balance: Value(balance),
-        recordedAt: Value(DateTime.now()),
-        source: Value(SnapshotSource.manual),
-      ));
+            assetId: Value(assetId),
+            balance: Value(balance),
+            recordedAt: Value(DateTime.now()),
+            source: Value(SnapshotSource.manual),
+          ));
       await (_db.update(_db.assets)..where((a) => a.id.equals(assetId)))
           .write(AssetsCompanion(
         balance: Value(balance),

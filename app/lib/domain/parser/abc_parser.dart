@@ -27,9 +27,7 @@ class AbcParser extends BillParser {
     // Typical ABC export: 交易日期 + 收入金额/支出金额 (+ 对方户名 or 交易行名)
     return hasAmountCols &&
         h.contains('交易日期') &&
-        (h.contains('对方户名') ||
-            h.contains('交易行名') ||
-            h.contains('对方账号'));
+        (h.contains('对方户名') || h.contains('交易行名') || h.contains('对方账号'));
   }
 
   @override
@@ -39,7 +37,8 @@ class AbcParser extends BillParser {
 
     final headers = rows.first.map((h) => h.toString().trim()).toList();
     final dataRows = rows.skip(1).where((r) => r.isNotEmpty).toList();
-    if (dataRows.isEmpty) throw ParseException('No data rows', fileName: filePath);
+    if (dataRows.isEmpty)
+      throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
     final bills = <UnifiedBill>[];
@@ -52,7 +51,8 @@ class AbcParser extends BillParser {
       try {
         bills.add(_rowToBill(row, cols, fileName, rowIndex));
       } on Object catch (e) {
-        errors.add(ParseError(rowIndex: rowIndex, message: e.toString(), rawRow: row.join(',')));
+        errors.add(ParseError(
+            rowIndex: rowIndex, message: e.toString(), rawRow: row.join(',')));
       }
     }
     return ParseResult(bills: bills, errors: errors);
@@ -71,9 +71,11 @@ class AbcParser extends BillParser {
     );
   }
 
-  UnifiedBill _rowToBill(List<dynamic> row, _Columns c, String fileName, int rowIndex) {
+  UnifiedBill _rowToBill(
+      List<dynamic> row, _Columns c, String fileName, int rowIndex) {
     final now = DateTime.now();
-    String col(int i) => i >= 0 && i < row.length ? row[i].toString().trim() : '';
+    String col(int i) =>
+        i >= 0 && i < row.length ? row[i].toString().trim() : '';
 
     final dtStr = '${col(c.transactionDate)} ${col(c.transactionTime)}'.trim();
     final transactionAt = DateTime.tryParse(dtStr);
@@ -85,14 +87,19 @@ class AbcParser extends BillParser {
     final amount = income > 0 ? income : expense;
 
     return UnifiedBill(
-      id: _shortUuid(), source: BillSource.abc, direction: direction,
-      amount: amount, transactionAt: transactionAt,
+      id: _shortUuid(),
+      source: BillSource.abc,
+      direction: direction,
+      amount: amount,
+      transactionAt: transactionAt,
       description: col(c.description),
       counterparty: col(c.counterparty).nullIfEmpty,
       referenceNo: col(c.referenceNo).nullIfEmpty,
       category: col(c.category).nullIfEmpty,
       status: BillStatus.completed,
-      sourceFile: fileName, createdAt: now, updatedAt: now,
+      sourceFile: fileName,
+      createdAt: now,
+      updatedAt: now,
     );
   }
 
@@ -109,12 +116,22 @@ class AbcParser extends BillParser {
 }
 
 class _Columns {
-  final int transactionDate, transactionTime, counterparty, description,
-      incomeAmount, expenseAmount, referenceNo, category;
+  final int transactionDate,
+      transactionTime,
+      counterparty,
+      description,
+      incomeAmount,
+      expenseAmount,
+      referenceNo,
+      category;
   const _Columns({
-    required this.transactionDate, required this.transactionTime,
-    required this.counterparty, required this.description,
-    required this.incomeAmount, required this.expenseAmount,
-    required this.referenceNo, required this.category,
+    required this.transactionDate,
+    required this.transactionTime,
+    required this.counterparty,
+    required this.description,
+    required this.incomeAmount,
+    required this.expenseAmount,
+    required this.referenceNo,
+    required this.category,
   });
 }

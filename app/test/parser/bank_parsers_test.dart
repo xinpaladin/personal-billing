@@ -75,8 +75,8 @@ void main() {
     });
 
     test('canParse detects BOC', () {
-      final ok = parser.canParse('', ['中行']) ||
-          parser.canParse('', ['摘要', '交易地点']);
+      final ok =
+          parser.canParse('', ['中行']) || parser.canParse('', ['摘要', '交易地点']);
       expect(ok, isTrue);
     });
   });
@@ -101,8 +101,8 @@ void main() {
     });
 
     test('canParse detects ICBC', () {
-      final ok = parser.canParse('', ['工行']) ||
-          parser.canParse('', ['摘要', '交易场所']);
+      final ok =
+          parser.canParse('', ['工行']) || parser.canParse('', ['摘要', '交易场所']);
       expect(ok, isTrue);
     });
   });

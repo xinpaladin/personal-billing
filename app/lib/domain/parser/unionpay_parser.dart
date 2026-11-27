@@ -26,7 +26,8 @@ class UnionpayParser extends BillParser {
 
     final headers = rows.first.map((h) => h.toString().trim()).toList();
     final dataRows = rows.skip(1).where((r) => r.isNotEmpty).toList();
-    if (dataRows.isEmpty) throw ParseException('No data rows', fileName: filePath);
+    if (dataRows.isEmpty)
+      throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
     final bills = <UnifiedBill>[];
@@ -60,10 +61,12 @@ class UnionpayParser extends BillParser {
   UnifiedBill _rowToBill(
       List<dynamic> row, _Columns c, String fileName, int rowIndex) {
     final now = DateTime.now();
-    String col(int i) => i >= 0 && i < row.length ? row[i].toString().trim() : '';
+    String col(int i) =>
+        i >= 0 && i < row.length ? row[i].toString().trim() : '';
 
     final transactionAt = DateTime.tryParse(col(c.transactionTime));
-    if (transactionAt == null) throw FormatException('Invalid date: ${col(c.transactionTime)}');
+    if (transactionAt == null)
+      throw FormatException('Invalid date: ${col(c.transactionTime)}');
 
     final directionStr = col(c.direction);
     final isIncome = directionStr.contains('收入') || directionStr.contains('入账');
@@ -71,21 +74,24 @@ class UnionpayParser extends BillParser {
     final amount = _parseAmount(col(c.amount));
 
     return UnifiedBill(
-      id: _shortUuid(), source: BillSource.unionpay, direction: direction,
-      amount: amount, transactionAt: transactionAt,
+      id: _shortUuid(),
+      source: BillSource.unionpay,
+      direction: direction,
+      amount: amount,
+      transactionAt: transactionAt,
       description: col(c.description),
       counterparty: col(c.counterparty).nullIfEmpty,
       category: col(c.category).nullIfEmpty,
       status: BillStatus.completed,
-      sourceFile: fileName, createdAt: now, updatedAt: now,
+      sourceFile: fileName,
+      createdAt: now,
+      updatedAt: now,
     );
   }
 
   double _parseAmount(String s) {
-    final cleaned = s
-        .replaceAll(RegExp(r'[¥,，]'), '')
-        .replaceAll('-', '')
-        .trim();
+    final cleaned =
+        s.replaceAll(RegExp(r'[¥,，]'), '').replaceAll('-', '').trim();
     return double.tryParse(cleaned) ?? 0;
   }
 
@@ -97,11 +103,18 @@ class UnionpayParser extends BillParser {
 }
 
 class _Columns {
-  final int transactionTime, counterparty, description, amount, direction,
+  final int transactionTime,
+      counterparty,
+      description,
+      amount,
+      direction,
       category;
   const _Columns({
-    required this.transactionTime, required this.counterparty,
-    required this.description, required this.amount,
-    required this.direction, required this.category,
+    required this.transactionTime,
+    required this.counterparty,
+    required this.description,
+    required this.amount,
+    required this.direction,
+    required this.category,
   });
 }

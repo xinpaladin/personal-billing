@@ -17,8 +17,17 @@ void main() {
 
   test('canParse returns true for WeChat CSV headers', () {
     final headers = [
-      '交易时间', '交易类型', '交易对方', '商品', '收/支',
-      '金额(元)', '支付方式', '当前状态', '交易单号', '商户单号', '备注',
+      '交易时间',
+      '交易类型',
+      '交易对方',
+      '商品',
+      '收/支',
+      '金额(元)',
+      '支付方式',
+      '当前状态',
+      '交易单号',
+      '商户单号',
+      '备注',
     ];
     expect(parser.canParse(fixturePath, headers), isTrue);
   });
@@ -120,6 +129,7 @@ void main() {
     const emptyFile = 'test/fixtures/_empty.csv';
     File(emptyFile).writeAsStringSync('');
     addTearDown(() => File(emptyFile).deleteSync());
-    expect(() async => await parser.parse(emptyFile), throwsA(isA<Exception>()));
+    expect(
+        () async => await parser.parse(emptyFile), throwsA(isA<Exception>()));
   });
 }

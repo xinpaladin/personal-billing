@@ -1,4 +1,5 @@
 """Sync business logic: push and pull changes with device validation."""
+
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,9 +35,7 @@ class SyncService:
         logger.debug("Sync push: {} changes from device {}", len(changes), device_id)
         return now.isoformat()
 
-    async def pull(
-        self, db: AsyncSession, user_id: str, since: str
-    ) -> list[dict]:
+    async def pull(self, db: AsyncSession, user_id: str, since: str) -> list[dict]:
         since_dt = datetime.fromisoformat(since)
         records = await sync_crud.get_sync_records_since(db, user_id, since_dt)
         return [

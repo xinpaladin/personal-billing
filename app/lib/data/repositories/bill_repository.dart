@@ -47,26 +47,26 @@ class DriftBillRepository implements BillRepository {
   @override
   Future<String> insert(UnifiedBill bill) async {
     await _db.into(_db.bills).insert(BillsCompanion(
-      id: Value(bill.id),
-      importId: Value.absentIfNull(bill.importId),
-      source: Value(bill.source),
-      direction: Value(bill.direction),
-      amount: Value(bill.amount),
-      transactionAt: Value(bill.transactionAt),
-      description: Value(bill.description),
-      counterparty: Value.absentIfNull(bill.counterparty),
-      category: Value.absentIfNull(bill.category),
-      paymentMethod: Value.absentIfNull(bill.paymentMethod),
-      referenceNo: Value.absentIfNull(bill.referenceNo),
-      status: Value(bill.status),
-      rawData: Value.absentIfNull(bill.rawData),
-      sourceFile: Value.absentIfNull(bill.sourceFile),
-      notes: Value.absentIfNull(bill.notes),
-      createdAt: Value(bill.createdAt),
-      updatedAt: Value(bill.updatedAt),
-    ));
-    await _db.enqueueSync('bills', bill.id, 'insert',
-        jsonEncode(_billPayload(bill)));
+          id: Value(bill.id),
+          importId: Value.absentIfNull(bill.importId),
+          source: Value(bill.source),
+          direction: Value(bill.direction),
+          amount: Value(bill.amount),
+          transactionAt: Value(bill.transactionAt),
+          description: Value(bill.description),
+          counterparty: Value.absentIfNull(bill.counterparty),
+          category: Value.absentIfNull(bill.category),
+          paymentMethod: Value.absentIfNull(bill.paymentMethod),
+          referenceNo: Value.absentIfNull(bill.referenceNo),
+          status: Value(bill.status),
+          rawData: Value.absentIfNull(bill.rawData),
+          sourceFile: Value.absentIfNull(bill.sourceFile),
+          notes: Value.absentIfNull(bill.notes),
+          createdAt: Value(bill.createdAt),
+          updatedAt: Value(bill.updatedAt),
+        ));
+    await _db.enqueueSync(
+        'bills', bill.id, 'insert', jsonEncode(_billPayload(bill)));
     return bill.id;
   }
 
@@ -86,8 +86,8 @@ class DriftBillRepository implements BillRepository {
       notes: Value.absentIfNull(bill.notes),
       updatedAt: Value(DateTime.now()),
     ));
-    await _db.enqueueSync('bills', id, 'update',
-        jsonEncode(_billPayload(bill)));
+    await _db.enqueueSync(
+        'bills', id, 'update', jsonEncode(_billPayload(bill)));
   }
 
   @override

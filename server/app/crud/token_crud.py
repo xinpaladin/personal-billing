@@ -24,12 +24,8 @@ async def create_refresh_token(
     return rt
 
 
-async def find_token_by_hash(
-    db: AsyncSession, token_hash: str
-) -> RefreshToken | None:
-    result = await db.execute(
-        select(RefreshToken).where(RefreshToken.token_hash == token_hash)
-    )
+async def find_token_by_hash(db: AsyncSession, token_hash: str) -> RefreshToken | None:
+    result = await db.execute(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
     return result.scalar_one_or_none()
 
 

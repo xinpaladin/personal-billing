@@ -5,11 +5,13 @@ class AuthResult {
   final String accessToken;
   final String refreshToken;
   final String deviceId;
+  final String? syncKeySalt;
 
   const AuthResult({
     required this.accessToken,
     required this.refreshToken,
     required this.deviceId,
+    this.syncKeySalt,
   });
 }
 
@@ -45,6 +47,7 @@ class AuthService {
       accessToken: res.data['access_token'],
       refreshToken: res.data['refresh_token'],
       deviceId: res.data['device_id'],
+      syncKeySalt: res.data['sync_key_salt'] as String?,
     );
     await _saveTokens(result);
     return result;
@@ -66,6 +69,7 @@ class AuthService {
       accessToken: res.data['access_token'],
       refreshToken: res.data['refresh_token'],
       deviceId: res.data['device_id'],
+      syncKeySalt: res.data['sync_key_salt'] as String?,
     );
     await _saveTokens(result);
     return result;
@@ -106,6 +110,16 @@ class AuthService {
   Future<String?> getDeviceId() => _storage.read(key: _deviceIdKey);
   Future<bool> get isLoggedIn async =>
       await _storage.read(key: _accessKey) != null;
+
+  Future<void> putSyncKeySalt(String saltB64) async {
+    final token = await getAccessToken();
+    if (token == null) throw Exception('Not logged in');
+    await _dio.put(
+      '/auth/sync-salt',
+      data: {'salt': saltB64},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+  }
 
   Future<void> _saveTokens(AuthResult result) async {
     await _storage.write(key: _accessKey, value: result.accessToken);
