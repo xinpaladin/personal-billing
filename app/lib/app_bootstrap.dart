@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import 'app.dart';
 import 'data/providers/auth_provider.dart';
@@ -20,6 +21,7 @@ class _AppBootstrapState extends ConsumerState<AppBootstrap> {
   void initState() {
     super.initState();
     Future.microtask(() async {
+      await pdfrxFlutterInitialize();
       await ref.read(seedSystemTagsProvider)();
       await ref.read(authStateProvider.notifier).checkLoginStatus();
       if (ref.read(authStateProvider).status == AuthStatus.loggedIn) {

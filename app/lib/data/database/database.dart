@@ -164,6 +164,8 @@ class SyncQueue extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  AppDatabase.forTest(super.e);
+
   @override
   int get schemaVersion => 1;
 
