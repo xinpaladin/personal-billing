@@ -39,18 +39,13 @@ final importBillProvider = Provider.autoDispose((ref) {
   final db = ref.read(databaseProvider);
   final tagEngine = ref.read(tagEngineProvider);
 
-  return (String filePath) async {
+  return (String filePath, BillSource source) async {
     final file = File(filePath);
     if (!file.existsSync()) {
       throw ParseException('File not found', fileName: filePath);
     }
 
-    final headersStr = file.readAsStringSync().split('\n').first;
-    final headers = headersStr.split(',').map((h) => h.trim()).toList();
-    final parser = registry.detect(filePath, headers);
-    if (parser == null) {
-      throw ParseException('No parser found', fileName: filePath);
-    }
+    final parser = registry.parserFor(source);
 
     final fileHash = sha256.convert(file.readAsBytesSync()).toString();
     final dup = await (db.select(db.importRecords)
@@ -212,12 +207,7 @@ final reparseImportProvider = Provider.autoDispose((ref) {
       throw ParseException('File not found', fileName: filePath);
     }
 
-    final headersStr = file.readAsStringSync().split('\n').first;
-    final headers = headersStr.split(',').map((h) => h.trim()).toList();
-    final parser = registry.detect(filePath, headers);
-    if (parser == null) {
-      throw ParseException('No parser found', fileName: filePath);
-    }
+    final parser = registry.parserFor(record.source);
 
     await (db.update(db.importRecords)..where((r) => r.id.equals(importId)))
         .write(const ImportRecordsCompanion(

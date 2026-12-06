@@ -46,6 +46,13 @@ class ParserRegistry {
     return null;
   }
 
+  BillParser parserFor(BillSource source) {
+    for (final parser in _parsers) {
+      if (parser.source == source) return parser;
+    }
+    throw ParseException('No parser found', fileName: source.name);
+  }
+
   List<BillParser> get parsers => List.unmodifiable(_parsers);
 }
 

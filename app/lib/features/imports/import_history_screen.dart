@@ -49,11 +49,12 @@ class _ImportHistoryScreenState extends ConsumerState<ImportHistoryScreen> {
       allowedExtensions: const ['csv'],
     );
     if (result == null || result.files.single.path == null) return;
+    if (!mounted) return;
 
     setState(() => _importing = true);
     try {
       final importFn = ref.read(importBillProvider);
-      final outcome = await importFn(result.files.single.path!);
+      final outcome = await importFn(result.files.single.path!, source);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
