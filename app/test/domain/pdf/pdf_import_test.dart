@@ -7,67 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_billing/core/constants.dart';
 import 'package:personal_billing/core/exceptions.dart';
 import 'package:personal_billing/data/database/database.dart';
-import 'package:personal_billing/data/models/unified_bill.dart';
-import 'package:personal_billing/domain/parser/bill_parser.dart';
 import 'package:personal_billing/domain/pdf/pdf_bill_parser.dart';
 import 'package:personal_billing/domain/pdf/pdf_import.dart';
 import 'package:personal_billing/domain/pdf/pdf_import_cancelled.dart';
 import 'package:personal_billing/domain/pdf/pdf_opener.dart';
-import 'package:personal_billing/domain/pdf/pdf_password_store.dart';
 import 'package:personal_billing/domain/tagger/tag_engine.dart';
 
-class MemoryPdfPasswordStore implements PdfPasswordStore {
-  final values = <String, String>{};
-  @override
-  Future<String?> read(String fileHash) async => values[fileHash];
-  @override
-  Future<void> save(String fileHash, String password) async {
-    values[fileHash] = password;
-  }
-}
-
-class ScriptedOpener implements PdfOpener {
-  ScriptedOpener(this.script);
-  final List<PdfOpenResult> script;
-  final passwords = <String?>[];
-  var index = 0;
-
-  @override
-  Future<PdfOpenResult> open(String filePath, {String? password}) async {
-    passwords.add(password);
-    return script[index++];
-  }
-}
-
-class OneBillParser implements PdfBillParser {
-  @override
-  BillSource get source => BillSource.alipay;
-
-  @override
-  ParseResult parse(String text, String fileName) {
-    final at = DateTime(2026, 1, 2);
-    return ParseResult(bills: [
-      UnifiedBill(
-        id: 'bill-1',
-        source: source,
-        direction: BillDirection.expense,
-        amount: 12.5,
-        transactionAt: at,
-        description: text,
-        createdAt: at,
-        updatedAt: at,
-      ),
-    ]);
-  }
-}
-
-Future<String> writeTempPdf() async {
-  final file = File(
-    '${Directory.systemTemp.path}/personal-billing-${DateTime.now().microsecondsSinceEpoch}.pdf',
-  );
-  await file.writeAsBytes([1, 2, 3, 4]);
-  return file.path;
-}
+import 'pdf_test_fakes.dart';
 
 void main() {
   late AppDatabase db;
@@ -82,7 +28,8 @@ void main() {
     await db.close();
   });
 
-  test('first encrypted import saves the password and writes one bill', () async {
+  test('first encrypted import saves the password and writes one bill',
+      () async {
     final path = await writeTempPdf();
     final hash = sha256.convert(File(path).readAsBytesSync()).toString();
     final opener = ScriptedOpener([

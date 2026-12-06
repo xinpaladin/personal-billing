@@ -46,7 +46,8 @@ final importBillProvider = Provider.autoDispose((ref) {
   }) async {
     if (filePath.toLowerCase().endsWith('.pdf')) {
       if (promptPdfPassword == null) {
-        throw ParseException('PDF password prompt is required', fileName: filePath);
+        throw ParseException('PDF password prompt is required',
+            fileName: filePath);
       }
       return importPdf(
         db: db,
@@ -154,12 +155,30 @@ final reparseImportProvider = Provider.autoDispose((ref) {
   final db = ref.read(databaseProvider);
   final tagEngine = ref.read(tagEngineProvider);
 
-  return (String importId) async {
+  return (String importId, {PdfPasswordPrompt? promptPdfPassword}) async {
     final record = await (db.select(db.importRecords)
           ..where((r) => r.id.equals(importId)))
         .getSingleOrNull();
     if (record == null) {
-      throw ParseException('Import not found', fileName: importId, details: importId);
+      throw ParseException('Import not found',
+          fileName: importId, details: importId);
+    }
+    if (record.storedPath.toLowerCase().endsWith('.pdf')) {
+      if (promptPdfPassword == null) {
+        throw ParseException(
+          'PDF password prompt is required',
+          fileName: record.storedPath,
+        );
+      }
+      return reparsePdf(
+        db: db,
+        opener: ref.read(pdfOpenerProvider),
+        passwords: ref.read(pdfPasswordStoreProvider),
+        parsers: ref.read(pdfParserRegistryProvider),
+        tagEngine: tagEngine,
+        prompt: promptPdfPassword,
+        importId: importId,
+      );
     }
 
     final filePath = record.storedPath;

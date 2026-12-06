@@ -14,7 +14,8 @@ import 'pdf_import_cancelled.dart';
 import 'pdf_opener.dart';
 import 'pdf_password_store.dart';
 
-typedef PdfPasswordPrompt = Future<String?> Function({required bool wrongPassword});
+typedef PdfPasswordPrompt = Future<String?> Function(
+    {required bool wrongPassword});
 
 class ImportResult {
   final String? importId;
@@ -69,7 +70,8 @@ Future<({int imported, int skipped})> writeParsedBills({
         ));
     final suggested = tagEngine.suggestTags(bill);
     for (final tagName in suggested) {
-      final tag = await (db.select(db.tags)..where((t) => t.name.equals(tagName)))
+      final tag = await (db.select(db.tags)
+            ..where((t) => t.name.equals(tagName)))
           .getSingleOrNull();
       if (tag == null) continue;
       await db.into(db.billTags).insert(
@@ -103,27 +105,22 @@ Future<ImportResult> importPdf({
     throw ParseException('该文件正在导入', fileName: filePath);
   }
 
-  final opened = await _openPdf(
+  final parsed = await _openAndParsePdf(
     opener: opener,
     passwords: passwords,
+    parsers: parsers,
     prompt: prompt,
     filePath: filePath,
     hash: hash,
+    source: source,
+    returnBeforeParse: () =>
+        existing.any((row) => row.status == ImportStatus.done),
   );
-  if (opened is PdfNoText) {
-    throw ParseException('这份 PDF 没有可提取的文字', fileName: filePath);
-  }
-  if (opened is! PdfOpened) {
-    throw ParseException('无法打开 PDF', fileName: filePath);
-  }
-
-  if (existing.any((row) => row.status == ImportStatus.done)) {
+  if (parsed == null) {
     return const ImportResult(alreadyImported: true);
   }
 
   final fileName = filePath.split(Platform.pathSeparator).last;
-  final parsed = parsers.parse(opened, source, fileName);
-
   final importId = _importId();
   final file = File(filePath);
   await db.into(db.importRecords).insert(ImportRecordsCompanion(
@@ -170,6 +167,106 @@ Future<ImportResult> importPdf({
     ));
     rethrow;
   }
+}
+
+Future<ImportResult> reparsePdf({
+  required AppDatabase db,
+  required PdfOpener opener,
+  required PdfPasswordStore passwords,
+  required PdfParserRegistry parsers,
+  required TagEngine tagEngine,
+  required PdfPasswordPrompt prompt,
+  required String importId,
+}) async {
+  final record = await (db.select(db.importRecords)
+        ..where((r) => r.id.equals(importId)))
+      .getSingleOrNull();
+  if (record == null) {
+    throw ParseException('Import not found',
+        fileName: importId, details: importId);
+  }
+
+  final filePath = record.storedPath;
+  final file = File(filePath);
+  if (!file.existsSync()) {
+    throw ParseException('File not found', fileName: filePath);
+  }
+  final hash =
+      record.fileHash ?? sha256.convert(file.readAsBytesSync()).toString();
+
+  final parsed = await _openAndParsePdf(
+    opener: opener,
+    passwords: passwords,
+    parsers: parsers,
+    prompt: prompt,
+    filePath: filePath,
+    hash: hash,
+    source: record.source,
+  );
+  if (parsed == null) {
+    throw ParseException('无法打开 PDF', fileName: filePath);
+  }
+
+  try {
+    await (db.delete(db.bills)..where((b) => b.importId.equals(importId))).go();
+    final written = await writeParsedBills(
+      db: db,
+      tagEngine: tagEngine,
+      importId: importId,
+      result: parsed,
+    );
+    final errorMessages = parsed.errors.map((e) => e.toString()).toList();
+    await (db.update(db.importRecords)..where((r) => r.id.equals(importId)))
+        .write(ImportRecordsCompanion(
+      status: const Value(ImportStatus.done),
+      importedCount: Value(written.imported),
+      skippedCount: Value(written.skipped),
+      rowCount: Value(parsed.bills.length + parsed.errors.length),
+      errors: errorMessages.isNotEmpty
+          ? Value(errorMessages.join('; '))
+          : const Value.absent(),
+    ));
+    return ImportResult(
+      importId: importId,
+      imported: written.imported,
+      skipped: written.skipped,
+    );
+  } catch (e) {
+    await (db.update(db.importRecords)..where((r) => r.id.equals(importId)))
+        .write(ImportRecordsCompanion(
+      status: const Value(ImportStatus.partialFail),
+      errors: Value(e.toString()),
+    ));
+    rethrow;
+  }
+}
+
+Future<ParseResult?> _openAndParsePdf({
+  required PdfOpener opener,
+  required PdfPasswordStore passwords,
+  required PdfParserRegistry parsers,
+  required PdfPasswordPrompt prompt,
+  required String filePath,
+  required String hash,
+  required BillSource source,
+  bool Function()? returnBeforeParse,
+}) async {
+  final opened = await _openPdf(
+    opener: opener,
+    passwords: passwords,
+    prompt: prompt,
+    filePath: filePath,
+    hash: hash,
+  );
+  if (opened is PdfNoText) {
+    throw ParseException('这份 PDF 没有可提取的文字', fileName: filePath);
+  }
+  if (opened is! PdfOpened) {
+    throw ParseException('无法打开 PDF', fileName: filePath);
+  }
+  if (returnBeforeParse?.call() ?? false) return null;
+  final fileName = filePath.split(Platform.pathSeparator).last;
+  return parsers.parse(opened, source, fileName);
 }
 
 Future<PdfOpenResult> _openPdf({
