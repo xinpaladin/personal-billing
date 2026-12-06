@@ -6,7 +6,7 @@
 
 技术选型沿用 [0002-tech-stack.md](../decisions/0002-tech-stack.md)，这里不另写一套。产品范围见 [overview.md](../product/overview.md) 与 [0012-current-product-scope.md](../decisions/0012-current-product-scope.md)。
 
-下面是已经确认的当前版本主路径。它还没有落到代码里。`architecture/current.md` 仍以仓库现状为准。
+下面是当前版本的主路径。已经实现的入口以 [current.md](./current.md) 为准。
 
 ## 主路径
 

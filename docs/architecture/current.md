@@ -48,6 +48,8 @@ personal-billing/
 └── docs/
 ```
 
+当前底部导航是概览 `/dashboard`、账单 `/bills`、导入 `/imports`、设置 `/settings`。启动进入 `/dashboard`。分类在 `/settings/tags`。当前路由不注册 `/assets`、`/bills/new`、`/settings/login`、`/settings/sync`、`/tags`。这些页面对应的文件仍在 `app/lib/features/`。
+
 客户端本地表：`bills`、`import_records`、`tags`、`bill_tags`、`assets`、`asset_snapshots`、`sync_queue`。`AppDatabase.schemaVersion` 为 1。
 
 服务端表：`users`（含 `sync_key_salt`）、`devices`、`refresh_tokens`、`sync_records`。
