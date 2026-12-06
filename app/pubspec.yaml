@@ -52,6 +52,7 @@ dependencies:
   material_design_icons_flutter: ^7.0.0
   gbk_codec: ^0.4.0
   cryptography: ^2.9.0
+  pdfrx: ^2.4.5
 
 dev_dependencies:
   flutter_test:
