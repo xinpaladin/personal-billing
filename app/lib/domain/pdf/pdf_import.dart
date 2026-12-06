@@ -194,18 +194,16 @@ Future<ImportResult> reparsePdf({
   final hash =
       record.fileHash ?? sha256.convert(file.readAsBytesSync()).toString();
 
-  final parsed = await _openAndParsePdf(
+  final opened = await _requireOpenedPdf(
     opener: opener,
     passwords: passwords,
-    parsers: parsers,
     prompt: prompt,
     filePath: filePath,
     hash: hash,
-    source: record.source,
   );
-  if (parsed == null) {
-    throw ParseException('无法打开 PDF', fileName: filePath);
-  }
+  final fileName = filePath.split(Platform.pathSeparator).last;
+  final ParseResult parsed =
+      parsers.parse(opened, record.source, fileName);
 
   try {
     await (db.delete(db.bills)..where((b) => b.importId.equals(importId))).go();
@@ -224,7 +222,7 @@ Future<ImportResult> reparsePdf({
       rowCount: Value(parsed.bills.length + parsed.errors.length),
       errors: errorMessages.isNotEmpty
           ? Value(errorMessages.join('; '))
-          : const Value.absent(),
+          : const Value(null),
     ));
     return ImportResult(
       importId: importId,
@@ -241,15 +239,12 @@ Future<ImportResult> reparsePdf({
   }
 }
 
-Future<ParseResult?> _openAndParsePdf({
+Future<PdfOpened> _requireOpenedPdf({
   required PdfOpener opener,
   required PdfPasswordStore passwords,
-  required PdfParserRegistry parsers,
   required PdfPasswordPrompt prompt,
   required String filePath,
   required String hash,
-  required BillSource source,
-  bool Function()? returnBeforeParse,
 }) async {
   final opened = await _openPdf(
     opener: opener,
@@ -264,6 +259,26 @@ Future<ParseResult?> _openAndParsePdf({
   if (opened is! PdfOpened) {
     throw ParseException('无法打开 PDF', fileName: filePath);
   }
+  return opened;
+}
+
+Future<ParseResult?> _openAndParsePdf({
+  required PdfOpener opener,
+  required PdfPasswordStore passwords,
+  required PdfParserRegistry parsers,
+  required PdfPasswordPrompt prompt,
+  required String filePath,
+  required String hash,
+  required BillSource source,
+  bool Function()? returnBeforeParse,
+}) async {
+  final opened = await _requireOpenedPdf(
+    opener: opener,
+    passwords: passwords,
+    prompt: prompt,
+    filePath: filePath,
+    hash: hash,
+  );
   if (returnBeforeParse?.call() ?? false) return null;
   final fileName = filePath.split(Platform.pathSeparator).last;
   return parsers.parse(opened, source, fileName);
