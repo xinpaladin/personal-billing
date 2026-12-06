@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants.dart';
+import '../../core/exceptions.dart';
 import '../../data/database/database.dart';
+import '../../domain/pdf/pdf_import_cancelled.dart';
+import 'pdf_password_dialog.dart';
 import '../../data/models/unified_bill.dart';
 import '../../data/providers/bill_providers.dart';
 import '../../data/providers/import_providers.dart';
@@ -138,7 +141,11 @@ class ImportDetailScreen extends ConsumerWidget {
     if (ok != true || !context.mounted) return;
 
     try {
-      final result = await ref.read(reparseImportProvider)(record.id);
+      final result = await ref.read(reparseImportProvider)(
+        record.id,
+        promptPdfPassword: ({required wrongPassword}) =>
+            promptPdfPassword(context, wrongPassword: wrongPassword),
+      );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -148,6 +155,20 @@ class ImportDetailScreen extends ConsumerWidget {
           ),
         );
       }
+    } on PdfImportCancelled {
+      return;
+    } on ParseException catch (e) {
+      if (!context.mounted) return;
+      const standalone = {
+        '这份 PDF 没有可提取的文字',
+        '该来源暂不能解析 PDF',
+      };
+      final text = standalone.contains(e.message)
+          ? e.message
+          : '重新解析失败: $e';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(text)),
+      );
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -7,6 +7,8 @@ import '../../core/constants.dart';
 import '../../core/exceptions.dart';
 import '../../data/database/database.dart';
 import '../../data/providers/import_providers.dart';
+import '../../domain/pdf/pdf_import_cancelled.dart';
+import 'pdf_password_dialog.dart';
 
 /// Import history list with rollback support.
 class ImportHistoryScreen extends ConsumerStatefulWidget {
@@ -46,7 +48,7 @@ class _ImportHistoryScreenState extends ConsumerState<ImportHistoryScreen> {
 
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['csv'],
+      allowedExtensions: const ['csv', 'pdf'],
     );
     if (result == null || result.files.single.path == null) return;
     if (!mounted) return;
@@ -54,17 +56,38 @@ class _ImportHistoryScreenState extends ConsumerState<ImportHistoryScreen> {
     setState(() => _importing = true);
     try {
       final importFn = ref.read(importBillProvider);
-      final outcome = await importFn(result.files.single.path!, source);
+      final outcome = await importFn(
+        result.files.single.path!,
+        source,
+        promptPdfPassword: ({required wrongPassword}) =>
+            promptPdfPassword(context, wrongPassword: wrongPassword),
+      );
       if (!mounted) return;
+      if (outcome.alreadyImported) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('该文件已导入，未重复写入')),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('导入完成：${outcome.imported} 条，跳过 ${outcome.skipped} 条'),
         ),
       );
+    } on PdfImportCancelled {
+      return;
     } on ParseException catch (e) {
       if (!mounted) return;
+      const standalone = {
+        '该文件正在导入',
+        '这份 PDF 没有可提取的文字',
+        '该来源暂不能解析 PDF',
+      };
+      final text = standalone.contains(e.message)
+          ? e.message
+          : '导入失败：${e.message}';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('导入失败：${e.message}')),
+        SnackBar(content: Text(text)),
       );
     } catch (e) {
       if (!mounted) return;
