@@ -294,7 +294,7 @@ void main() {
       source: BillSource.alipay,
     );
     expect(opener.passwords, [null, 'old', 'new']);
-    expect(flags, [false, true]);
+    expect(flags, [true]);
     expect(passwords.values[hash], 'new');
   });
 }

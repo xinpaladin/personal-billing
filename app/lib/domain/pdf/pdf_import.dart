@@ -182,6 +182,14 @@ Future<PdfOpenResult> _openPdf({
   String? passwordUsed;
   var result = await opener.open(filePath);
 
+  if (result is PdfNeedsPassword) {
+    final stored = await passwords.read(hash);
+    if (stored != null) {
+      passwordUsed = stored;
+      result = await opener.open(filePath, password: stored);
+    }
+  }
+
   while (result is PdfNeedsPassword || result is PdfWrongPassword) {
     final entered = await prompt(wrongPassword: result is PdfWrongPassword);
     if (entered == null) throw const PdfImportCancelled();
