@@ -14,12 +14,6 @@ class UnionpayParser extends BillParser {
   BillSource get source => BillSource.unionpay;
 
   @override
-  bool canParse(String filePath, List<String> headers) {
-    final h = headers.join(',').toLowerCase();
-    return h.contains('云闪付') || (h.contains('银联') && h.contains('收支方向'));
-  }
-
-  @override
   Future<ParseResult> parse(String filePath) async {
     final rows = readCsv(filePath);
     if (rows.isEmpty) throw ParseException('Empty CSV', fileName: filePath);
@@ -30,6 +24,11 @@ class UnionpayParser extends BillParser {
       throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
+    requireColumns(filePath, {
+      '交易时间': cols.transactionTime,
+      '金额': cols.amount,
+      '收支方向': cols.direction,
+    });
     final bills = <UnifiedBill>[];
     final errors = <ParseError>[];
     final fileName = filePath.split('/').last;

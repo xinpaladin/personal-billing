@@ -13,14 +13,6 @@ class IcbcParser extends BillParser {
   BillSource get source => BillSource.icbc;
 
   @override
-  bool canParse(String filePath, List<String> headers) {
-    final h = headers.join(',');
-    return h.contains('工行') ||
-        h.contains('工商') ||
-        (h.contains('摘要') && h.contains('交易场所'));
-  }
-
-  @override
   Future<ParseResult> parse(String filePath) async {
     final rows = readCsv(filePath);
     if (rows.isEmpty) throw ParseException('Empty CSV', fileName: filePath);
@@ -31,6 +23,11 @@ class IcbcParser extends BillParser {
       throw ParseException('No data rows', fileName: filePath);
 
     final cols = _map(headers);
+    requireColumns(filePath, {
+      '交易日期': cols.date,
+      '收入': cols.income,
+      '支出': cols.expense,
+    });
     final bills = <UnifiedBill>[];
     final errors = <ParseError>[];
     final fn = filePath.split('/').last;

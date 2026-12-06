@@ -14,12 +14,6 @@ class PinganParser extends BillParser {
   BillSource get source => BillSource.pingan;
 
   @override
-  bool canParse(String filePath, List<String> headers) {
-    final h = headers.join(',').toLowerCase();
-    return h.contains('平安') && (h.contains('收入') || h.contains('支出'));
-  }
-
-  @override
   Future<ParseResult> parse(String filePath) async {
     final rows = readCsv(filePath);
     if (rows.isEmpty) throw ParseException('Empty CSV', fileName: filePath);
@@ -30,6 +24,11 @@ class PinganParser extends BillParser {
       throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
+    requireColumns(filePath, {
+      '交易日期': cols.transactionDate,
+      '收入': cols.incomeAmount,
+      '支出': cols.expenseAmount,
+    });
     final bills = <UnifiedBill>[];
     final errors = <ParseError>[];
     final fileName = filePath.split('/').last;

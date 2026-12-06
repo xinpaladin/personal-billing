@@ -14,12 +14,6 @@ class BocomParser extends BillParser {
   BillSource get source => BillSource.bocom;
 
   @override
-  bool canParse(String filePath, List<String> headers) {
-    final h = headers.join(',').toLowerCase();
-    return h.contains('交') && (h.contains('收入金额') || h.contains('支出金额'));
-  }
-
-  @override
   Future<ParseResult> parse(String filePath) async {
     final rows = readCsv(filePath);
     if (rows.isEmpty) throw ParseException('Empty CSV', fileName: filePath);
@@ -30,6 +24,11 @@ class BocomParser extends BillParser {
       throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
+    requireColumns(filePath, {
+      '交易日期': cols.transactionDate,
+      '收入金额': cols.incomeAmount,
+      '支出金额': cols.expenseAmount,
+    });
     final bills = <UnifiedBill>[];
     final errors = <ParseError>[];
     final fileName = filePath.split('/').last;

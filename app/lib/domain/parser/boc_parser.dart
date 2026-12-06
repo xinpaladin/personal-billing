@@ -13,14 +13,6 @@ class BocParser extends BillParser {
   BillSource get source => BillSource.boc;
 
   @override
-  bool canParse(String filePath, List<String> headers) {
-    final h = headers.join(',');
-    return h.contains('中行') ||
-        h.contains('中国银行') ||
-        (h.contains('摘要') && h.contains('余额'));
-  }
-
-  @override
   Future<ParseResult> parse(String filePath) async {
     final rows = readCsv(filePath);
     if (rows.isEmpty) throw ParseException('Empty CSV', fileName: filePath);
@@ -31,6 +23,11 @@ class BocParser extends BillParser {
       throw ParseException('No data rows', fileName: filePath);
 
     final cols = _map(headers);
+    requireColumns(filePath, {
+      '交易日期': cols.date,
+      '收入': cols.income,
+      '支出': cols.expense,
+    });
     final bills = <UnifiedBill>[];
     final errors = <ParseError>[];
     final fileName = filePath.split('/').last;
