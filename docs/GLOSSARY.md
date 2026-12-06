@@ -35,3 +35,4 @@
 | PDF 打开 | `PdfOpener`，`app/lib/domain/pdf/pdf_opener.dart` | 打开 PDF 并抽出文字。加密文件需要密码 |
 | PDF 密码 | `PdfPasswordStore`，`app/lib/domain/pdf/pdf_password_store.dart` | 按文件 SHA-256 保存的 PDF 密码，键前缀 `pdf-open:` |
 | PDF 解析器 | `PdfBillParser`，`app/lib/domain/pdf/pdf_bill_parser.dart` | 把一份来源的 PDF 正文解析为统一交易。没有样本的来源不注册 |
+| PDF 解析注册表 | `PdfParserRegistry`，`app/lib/domain/pdf/pdf_bill_parser.dart` | 按用户选定的来源找到 PDF 解析器 |

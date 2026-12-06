@@ -154,6 +154,9 @@ final reparseImportProvider = Provider.autoDispose((ref) {
   final registry = ref.read(parserRegistryProvider);
   final db = ref.read(databaseProvider);
   final tagEngine = ref.read(tagEngineProvider);
+  final opener = ref.read(pdfOpenerProvider);
+  final passwords = ref.read(pdfPasswordStoreProvider);
+  final parsers = ref.read(pdfParserRegistryProvider);
 
   return (String importId, {PdfPasswordPrompt? promptPdfPassword}) async {
     final record = await (db.select(db.importRecords)
@@ -172,9 +175,9 @@ final reparseImportProvider = Provider.autoDispose((ref) {
       }
       return reparsePdf(
         db: db,
-        opener: ref.read(pdfOpenerProvider),
-        passwords: ref.read(pdfPasswordStoreProvider),
-        parsers: ref.read(pdfParserRegistryProvider),
+        opener: opener,
+        passwords: passwords,
+        parsers: parsers,
         tagEngine: tagEngine,
         prompt: promptPdfPassword,
         importId: importId,

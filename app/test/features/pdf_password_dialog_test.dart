@@ -26,4 +26,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(value, isNull);
   });
+
+  testWidgets('open returns the field text', (tester) async {
+    String? value = 'unset';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              value = await promptPdfPassword(context, wrongPassword: false);
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'secret');
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    expect(value, 'secret');
+  });
 }

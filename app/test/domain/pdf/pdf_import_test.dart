@@ -244,4 +244,31 @@ void main() {
     expect(flags, [true]);
     expect(passwords.values[hash], 'new');
   });
+
+  test('stored password is correct', () async {
+    final path = await writeTempPdf();
+    final hash = sha256.convert(File(path).readAsBytesSync()).toString();
+    const stored = 'stored';
+    passwords.values[hash] = stored;
+    final opener = ScriptedOpener([
+      const PdfNeedsPassword(),
+      const PdfOpened('meal', encrypted: true),
+    ]);
+    var prompted = false;
+    await importPdf(
+      db: db,
+      opener: opener,
+      passwords: passwords,
+      parsers: PdfParserRegistry([OneBillParser()]),
+      tagEngine: TagEngine([]),
+      prompt: ({required wrongPassword}) async {
+        prompted = true;
+        return 'unused';
+      },
+      filePath: path,
+      source: BillSource.alipay,
+    );
+    expect(prompted, isFalse);
+    expect(opener.passwords, [null, stored]);
+  });
 }
