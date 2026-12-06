@@ -20,6 +20,7 @@ Dart SDK `>=3.2.0 <4.0.0`。
 | sqlite3_flutter_libs | ^0.6.0+eol |
 | path_provider | ^2.1.0 |
 | path | ^1.9.0 |
+| pdfrx | ^2.4.5 |
 | go_router | ^17.3.0 |
 | freezed_annotation | ^3.1.0 |
 | json_annotation | ^4.8.0 |
