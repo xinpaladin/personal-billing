@@ -64,7 +64,7 @@ class TagListScreen extends ConsumerWidget {
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/tags/new'),
+        onPressed: () => context.push('/settings/tags/new'),
         child: const Icon(Icons.add),
       ),
     );
@@ -142,7 +142,7 @@ class TagListScreen extends ConsumerWidget {
               FilledButton.icon(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  context.push('/tags/rule', extra: {
+                  context.push('/settings/tags/rule', extra: {
                     'tag': tag,
                     'existing': rule,
                   });

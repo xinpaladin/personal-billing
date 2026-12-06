@@ -18,18 +18,11 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         children: [
           ListTile(
-            leading: const Icon(Icons.history),
-            title: const Text('导入历史'),
-            subtitle: const Text('查看导入记录，撤销误导入'),
+            leading: const Icon(Icons.label),
+            title: const Text('分类'),
+            subtitle: const Text('管理系统标签和自定义标签'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/imports'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.cloud_sync),
-            title: const Text('云同步'),
-            subtitle: const Text('登录与同步设置'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/sync'),
+            onTap: () => context.push('/settings/tags'),
           ),
           const Divider(),
           ListTile(
