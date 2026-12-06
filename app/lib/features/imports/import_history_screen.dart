@@ -1,21 +1,103 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/exceptions.dart';
 import '../../data/database/database.dart';
 import '../../data/providers/import_providers.dart';
 
 /// Import history list with rollback support.
-class ImportHistoryScreen extends ConsumerWidget {
+class ImportHistoryScreen extends ConsumerStatefulWidget {
   const ImportHistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ImportHistoryScreen> createState() =>
+      _ImportHistoryScreenState();
+}
+
+class _ImportHistoryScreenState extends ConsumerState<ImportHistoryScreen> {
+  bool _importing = false;
+
+  Future<void> _importFile() async {
+    final source = await showModalBottomSheet<BillSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        final sources =
+            BillSource.values.where((item) => item != BillSource.manual);
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const ListTile(title: Text('选择账单来源')),
+              for (final item in sources)
+                ListTile(
+                  title: Text(item.label),
+                  onTap: () => Navigator.pop(context, item),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (source == null || !mounted) return;
+
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['csv'],
+    );
+    if (result == null || result.files.single.path == null) return;
+    if (!mounted) return;
+
+    setState(() => _importing = true);
+    try {
+      final importFn = ref.read(importBillProvider);
+      final outcome = await importFn(result.files.single.path!, source);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('导入完成：${outcome.imported} 条，跳过 ${outcome.skipped} 条'),
+        ),
+      );
+    } on ParseException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('导入失败：${e.message}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('导入失败：$e')),
+      );
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final recordsAsync = ref.watch(allImportRecordsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('导入历史'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text('导入'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: _importing
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.upload_file),
+            tooltip: '导入账单',
+            onPressed: _importing ? null : _importFile,
+          ),
+        ],
+      ),
       body: recordsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('加载失败: $e')),
@@ -44,7 +126,7 @@ class _ImportHistoryTile extends ConsumerWidget {
     final status = _statusLabel(record.status);
 
     return ListTile(
-      onTap: () => context.push('/settings/imports/${record.id}'),
+      onTap: () => context.push('/imports/${record.id}'),
       leading: CircleAvatar(child: Text(record.source.label[0])),
       title: Text(record.originalName, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(

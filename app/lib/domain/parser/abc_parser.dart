@@ -15,22 +15,6 @@ class AbcParser extends BillParser {
   BillSource get source => BillSource.abc;
 
   @override
-  bool canParse(String filePath, List<String> headers) {
-    final h = headers.join(',');
-    final hasAmountCols = h.contains('收入金额') && h.contains('支出金额');
-
-    // Bank name in header row (some exports include it)
-    if (h.contains('农') || h.contains('农行') || h.contains('农业银行')) {
-      return hasAmountCols;
-    }
-
-    // Typical ABC export: 交易日期 + 收入金额/支出金额 (+ 对方户名 or 交易行名)
-    return hasAmountCols &&
-        h.contains('交易日期') &&
-        (h.contains('对方户名') || h.contains('交易行名') || h.contains('对方账号'));
-  }
-
-  @override
   Future<ParseResult> parse(String filePath) async {
     final rows = readCsv(filePath);
     if (rows.isEmpty) throw ParseException('Empty CSV', fileName: filePath);
@@ -41,6 +25,11 @@ class AbcParser extends BillParser {
       throw ParseException('No data rows', fileName: filePath);
 
     final cols = _mapColumns(headers);
+    requireColumns(filePath, {
+      '交易日期': cols.transactionDate,
+      '收入金额': cols.incomeAmount,
+      '支出金额': cols.expenseAmount,
+    });
     final bills = <UnifiedBill>[];
     final errors = <ParseError>[];
     final fileName = filePath.split('/').last;

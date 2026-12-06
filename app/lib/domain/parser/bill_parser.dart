@@ -30,7 +30,6 @@ class ParseError {
 
 abstract class BillParser {
   BillSource get source;
-  bool canParse(String filePath, List<String> headers);
   Future<ParseResult> parse(String filePath);
 }
 
@@ -39,19 +38,35 @@ class ParserRegistry {
 
   ParserRegistry(this._parsers);
 
-  BillParser? detect(String filePath, List<String> headers) {
+  /// Parses [filePath] with the parser for [source].
+  ///
+  /// Throws a [ParseException] when [source] has no file parser, the file
+  /// is empty, the bytes are neither UTF-8 nor GBK, or a required column
+  /// is missing. A bad data row stays in [ParseResult.errors].
+  Future<ParseResult> parse(String filePath, BillSource source) {
     for (final parser in _parsers) {
-      if (parser.canParse(filePath, headers)) return parser;
+      if (parser.source == source) return parser.parse(filePath);
     }
-    return null;
+    throw ParseException('No parser found', fileName: filePath);
   }
-
-  List<BillParser> get parsers => List.unmodifiable(_parsers);
 }
 
 List<List<dynamic>> readCsv(String filePath) {
   final content = _readFileContent(filePath);
   return Csv().decode(content);
+}
+
+/// Throws a [ParseException] when any required column index is negative.
+void requireColumns(String filePath, Map<String, int> columns) {
+  final missing = [
+    for (final entry in columns.entries)
+      if (entry.value < 0) entry.key,
+  ];
+  if (missing.isEmpty) return;
+  throw ParseException(
+    'Missing required columns: ${missing.join(', ')}',
+    fileName: filePath,
+  );
 }
 
 /// Finds the first header column whose text contains any of [names].

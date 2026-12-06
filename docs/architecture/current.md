@@ -11,6 +11,11 @@
 | 说明 | 仓库里的代码 |
 |------|----------------|
 | 产品说明要求金额用精确表示 | `Bills.amount` 是 drift `real`，`UnifiedBill.amount` 是 `double` |
+| 选择文件后先预览，确认才写入正式交易 | `importBillProvider` 解析后逐条 `insert`，没有预览确认 |
+| 导入异常不应留下不完整的正式交易 | 插入不在一个事务里；失败时批次改为 `partialFail`，已插入的账单仍在 |
+| 首批要解析 CSV 和常见 Excel | 选择器只允许 `csv`；解析器只读 CSV |
+| 无效交易不参与统计；退款不应当成普通收入 | 概览只排除 `transfer`，不看 `BillStatus`；退款关键词打成收入标签 |
+| 分析要有上月、去年、自定义范围，并能进入明细 | `DashboardRange` 只有 `thisMonth`、`last3Months`、`thisYear`；概览不跳到账单 |
 | ADR-005 写解析器 ID `unionpay_quickpass` | 枚举是 `BillSource.unionpay` |
 
 表结构、字段和接口以代码为准：`app/lib/data/database/database.dart`、`server/app/models/`、`server/app/api/`。
@@ -47,6 +52,8 @@ personal-billing/
 ├── docker-compose.yml            # 本地 Postgres 16 + API
 └── docs/
 ```
+
+当前底部导航是概览 `/dashboard`、账单 `/bills`、导入 `/imports`、设置 `/settings`。启动进入 `/dashboard`。分类在 `/settings/tags`。当前路由不注册 `/assets`、`/bills/new`、`/settings/login`、`/settings/sync`、`/tags`。这些页面对应的文件仍在 `app/lib/features/`。
 
 客户端本地表：`bills`、`import_records`、`tags`、`bill_tags`、`assets`、`asset_snapshots`、`sync_queue`。`AppDatabase.schemaVersion` 为 1。
 

@@ -5,25 +5,20 @@ import 'package:go_router/go_router.dart';
 import 'features/bills/bill_list_screen.dart';
 import 'features/bills/bill_form_screen.dart';
 import 'features/bills/merge_review_screen.dart';
-import 'features/assets/asset_list_screen.dart';
-import 'features/assets/asset_form_screen.dart';
-import 'features/assets/asset_detail_screen.dart';
 import 'features/tags/tag_list_screen.dart';
 import 'features/tags/tag_form_screen.dart';
 import 'features/tags/tag_rule_form_screen.dart';
 import 'features/settings/settings_screen.dart';
-import 'features/settings/sync_settings_screen.dart';
 import 'features/imports/import_history_screen.dart';
 import 'features/imports/import_detail_screen.dart';
 import 'features/dashboard/dashboard_screen.dart';
-import 'features/auth/login_screen.dart';
 import 'data/models/unified_bill.dart';
 import 'data/database/database.dart';
 import 'domain/tagger/tag_engine.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: '/bills',
+    initialLocation: '/dashboard',
     routes: [
       ShellRoute(
         builder: (context, state, child) => AppScaffold(child: child),
@@ -41,12 +36,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
             routes: [
               GoRoute(
-                path: 'new',
-                pageBuilder: (context, state) => const MaterialPage(
-                  child: BillFormScreen(),
-                ),
-              ),
-              GoRoute(
                 path: 'edit',
                 pageBuilder: (context, state) => MaterialPage(
                   child: BillFormScreen(bill: state.extra as UnifiedBill?),
@@ -61,50 +50,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(
-            path: '/assets',
+            path: '/imports',
             pageBuilder: (context, state) => const NoTransitionPage(
-              child: AssetListScreen(),
+              child: ImportHistoryScreen(),
             ),
             routes: [
-              GoRoute(
-                path: 'new',
-                pageBuilder: (context, state) => const MaterialPage(
-                  child: AssetFormScreen(),
-                ),
-              ),
               GoRoute(
                 path: ':id',
                 pageBuilder: (context, state) => MaterialPage(
-                  child: AssetDetailScreen(
-                    assetId: state.pathParameters['id']!,
+                  child: ImportDetailScreen(
+                    importId: state.pathParameters['id']!,
                   ),
                 ),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: '/tags',
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: TagListScreen(),
-            ),
-            routes: [
-              GoRoute(
-                path: 'new',
-                pageBuilder: (context, state) => const MaterialPage(
-                  child: TagFormScreen(),
-                ),
-              ),
-              GoRoute(
-                path: 'rule',
-                pageBuilder: (context, state) {
-                  final extra = state.extra as Map<String, dynamic>;
-                  return MaterialPage(
-                    child: TagRuleFormScreen(
-                      tag: extra['tag'] as Tag,
-                      existing: extra['existing'] as TagRule?,
-                    ),
-                  );
-                },
               ),
             ],
           ),
@@ -115,32 +72,30 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
             routes: [
               GoRoute(
-                path: 'imports',
+                path: 'tags',
                 pageBuilder: (context, state) => const MaterialPage(
-                  child: ImportHistoryScreen(),
+                  child: TagListScreen(),
                 ),
                 routes: [
                   GoRoute(
-                    path: ':id',
-                    pageBuilder: (context, state) => MaterialPage(
-                      child: ImportDetailScreen(
-                        importId: state.pathParameters['id']!,
-                      ),
+                    path: 'new',
+                    pageBuilder: (context, state) => const MaterialPage(
+                      child: TagFormScreen(),
                     ),
                   ),
+                  GoRoute(
+                    path: 'rule',
+                    pageBuilder: (context, state) {
+                      final extra = state.extra as Map<String, dynamic>;
+                      return MaterialPage(
+                        child: TagRuleFormScreen(
+                          tag: extra['tag'] as Tag,
+                          existing: extra['existing'] as TagRule?,
+                        ),
+                      );
+                    },
+                  ),
                 ],
-              ),
-              GoRoute(
-                path: 'sync',
-                pageBuilder: (context, state) => const MaterialPage(
-                  child: SyncSettingsScreen(),
-                ),
-              ),
-              GoRoute(
-                path: 'login',
-                pageBuilder: (context, state) => const MaterialPage(
-                  child: LoginScreen(),
-                ),
               ),
             ],
           ),
@@ -163,18 +118,11 @@ class AppScaffold extends StatelessWidget {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.pie_chart), label: '概览'),
           NavigationDestination(icon: Icon(Icons.receipt_long), label: '账单'),
-          NavigationDestination(icon: Icon(Icons.account_balance), label: '资产'),
-          NavigationDestination(icon: Icon(Icons.label), label: '标签'),
+          NavigationDestination(icon: Icon(Icons.upload_file), label: '导入'),
           NavigationDestination(icon: Icon(Icons.settings), label: '设置'),
         ],
         onDestinationSelected: (index) {
-          final routes = [
-            '/dashboard',
-            '/bills',
-            '/assets',
-            '/tags',
-            '/settings'
-          ];
+          final routes = ['/dashboard', '/bills', '/imports', '/settings'];
           context.go(routes[index]);
         },
       ),
@@ -183,8 +131,11 @@ class AppScaffold extends StatelessWidget {
 
   int _calculateSelectedIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
-    const routes = ['/dashboard', '/bills', '/assets', '/tags', '/settings'];
-    return routes.indexOf(location).clamp(0, 4);
+    const routes = ['/dashboard', '/bills', '/imports', '/settings'];
+    final index = routes.indexWhere(
+      (route) => location == route || location.startsWith('$route/'),
+    );
+    return index < 0 ? 0 : index;
   }
 }
 

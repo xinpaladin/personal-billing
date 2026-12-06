@@ -39,17 +39,10 @@ final importBillProvider = Provider.autoDispose((ref) {
   final db = ref.read(databaseProvider);
   final tagEngine = ref.read(tagEngineProvider);
 
-  return (String filePath) async {
+  return (String filePath, BillSource source) async {
     final file = File(filePath);
     if (!file.existsSync()) {
       throw ParseException('File not found', fileName: filePath);
-    }
-
-    final headersStr = file.readAsStringSync().split('\n').first;
-    final headers = headersStr.split(',').map((h) => h.trim()).toList();
-    final parser = registry.detect(filePath, headers);
-    if (parser == null) {
-      throw ParseException('No parser found', fileName: filePath);
     }
 
     final fileHash = sha256.convert(file.readAsBytesSync()).toString();
@@ -64,7 +57,7 @@ final importBillProvider = Provider.autoDispose((ref) {
     final importId = _shortUuid();
     await db.into(db.importRecords).insert(ImportRecordsCompanion(
           id: drift.Value(importId),
-          source: drift.Value(parser.source),
+          source: drift.Value(source),
           originalName:
               drift.Value(filePath.split(Platform.pathSeparator).last),
           storedPath: drift.Value(filePath),
@@ -77,7 +70,7 @@ final importBillProvider = Provider.autoDispose((ref) {
         ));
 
     try {
-      final result = await parser.parse(filePath);
+      final result = await registry.parse(filePath, source);
       final bills = result.bills;
       int imported = 0;
       int skipped = 0;
@@ -212,13 +205,6 @@ final reparseImportProvider = Provider.autoDispose((ref) {
       throw ParseException('File not found', fileName: filePath);
     }
 
-    final headersStr = file.readAsStringSync().split('\n').first;
-    final headers = headersStr.split(',').map((h) => h.trim()).toList();
-    final parser = registry.detect(filePath, headers);
-    if (parser == null) {
-      throw ParseException('No parser found', fileName: filePath);
-    }
-
     await (db.update(db.importRecords)..where((r) => r.id.equals(importId)))
         .write(const ImportRecordsCompanion(
       status: drift.Value(ImportStatus.importing),
@@ -227,7 +213,7 @@ final reparseImportProvider = Provider.autoDispose((ref) {
     await (db.delete(db.bills)..where((b) => b.importId.equals(importId))).go();
 
     try {
-      final result = await parser.parse(filePath);
+      final result = await registry.parse(filePath, record.source);
       final bills = result.bills;
       int imported = 0;
       int skipped = 0;

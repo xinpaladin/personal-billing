@@ -7,14 +7,14 @@
 | 术语 | 代码或路径 | 业务含义 |
 |------|------------|----------|
 | 统一交易 | `UnifiedBill`，`app/lib/data/models/unified_bill.dart` | 各来源账单解析后的一笔交易 |
-| 账单来源 | `BillSource`，`app/lib/core/constants.dart` | 微信、支付宝、银行、云闪付或手动录入。枚举名即存储值 |
+| 账单来源 | `BillSource`，`app/lib/core/constants.dart` | 微信、支付宝、银行、云闪付或手动录入。导入账单文件时由用户选定。枚举名即存储值 |
 | 云闪付 | `BillSource.unionpay` | 银联云闪付来源 |
 | 交易方向 | `BillDirection`，`app/lib/core/constants.dart` | `income` 收入、`expense` 支出、`transfer` 转账 |
 | 交易状态 | `BillStatus`，`app/lib/core/constants.dart` | `pending`、`completed`、`failed` |
-| 导入批次 | `ImportRecords`，`app/lib/data/database/database.dart` | 一次文件导入的记录 |
+| 导入批次 | `ImportRecords`，`app/lib/data/database/database.dart` | 一次文件导入的记录，并记下该次的账单来源 |
 | 导入状态 | `ImportStatus`，`app/lib/core/constants.dart` | `importing`、`done`、`partialFail`、`rolledBack` |
-| 解析器 | `BillParser`，`app/lib/domain/parser/bill_parser.dart` | 按来源把账单文件解析为 `ParseResult` |
-| 解析注册表 | `ParserRegistry`，`app/lib/domain/parser/bill_parser.dart` | 已注册解析器的集合 |
+| 解析器 | `BillParser`，`app/lib/domain/parser/bill_parser.dart` | 某一个账单来源的字段提取。来源由调用者给定 |
+| 解析注册表 | `ParserRegistry`，`app/lib/domain/parser/bill_parser.dart` | 按用户选定的账单来源，把账单文件解析为统一交易 |
 | 标签 | `Tags`，`app/lib/data/database/database.dart` | 交易分类；系统预设或用户自定义 |
 | 标签引擎 | `TagEngine`，`app/lib/domain/tagger/tag_engine.dart` | 按关键词规则自动打标 |
 | 资产 | `Assets`，`app/lib/data/database/database.dart` | 账户或资产及其余额 |
