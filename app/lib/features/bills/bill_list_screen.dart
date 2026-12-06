@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants.dart';
-import '../../core/exceptions.dart';
 import '../../data/models/unified_bill.dart';
 import '../../data/providers/database_provider.dart';
-import '../../data/providers/import_providers.dart';
 import '../../data/providers/tag_providers.dart';
 import '../../data/providers/merge_providers.dart';
 import '../tags/tag_utils.dart';
@@ -20,41 +17,8 @@ class BillListScreen extends ConsumerStatefulWidget {
 }
 
 class _BillListScreenState extends ConsumerState<BillListScreen> {
-  bool _importing = false;
   BillSource? _filterSource;
   String _searchQuery = '';
-
-  Future<void> _importFile() async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['csv', 'xlsx', 'xls'],
-    );
-    if (result == null || result.files.single.path == null) return;
-
-    setState(() => _importing = true);
-    try {
-      final importFn = ref.read(importBillProvider);
-      final outcome = await importFn(result.files.single.path!);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('导入完成：${outcome.imported} 条，跳过 ${outcome.skipped} 条'),
-        ),
-      );
-    } on ParseException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('导入失败：${e.message}')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('导入失败：$e')),
-      );
-    } finally {
-      if (mounted) setState(() => _importing = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,17 +29,6 @@ class _BillListScreenState extends ConsumerState<BillListScreen> {
       appBar: AppBar(
         title: const Text('账单'),
         actions: [
-          IconButton(
-            icon: _importing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.upload_file),
-            tooltip: '导入账单',
-            onPressed: _importing ? null : _importFile,
-          ),
           PopupMenuButton<BillSource?>(
             icon: Icon(
               Icons.filter_list,
@@ -145,7 +98,7 @@ class _BillListScreenState extends ConsumerState<BillListScreen> {
                   return Center(
                     child: Text(
                       bills.isEmpty
-                          ? '暂无账单记录\n点击 + 手动录入，或右上角导入文件'
+                          ? '暂无账单记录\n请到「导入」页选择账单文件'
                           : '当前筛选条件下暂无账单',
                     ),
                   );
@@ -163,10 +116,6 @@ class _BillListScreenState extends ConsumerState<BillListScreen> {
             ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/bills/new'),
-        child: const Icon(Icons.add),
       ),
     );
   }
