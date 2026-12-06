@@ -32,3 +32,6 @@
 | 同步写入 | `SyncApplier`，`app/lib/data/services/sync_applier.dart` | 把 pull 下来的变更写入本地库 |
 | 本地库 | `AppDatabase`，`app/lib/data/database/database.dart` | 客户端 drift / SQLite，`schemaVersion` 为 1 |
 | 备份 | `BackupService`，`app/lib/data/services/backup_service.dart` | 本地数据导出与恢复 |
+| PDF 打开 | `PdfOpener`，`app/lib/domain/pdf/pdf_opener.dart` | 打开 PDF 并抽出文字。加密文件需要密码 |
+| PDF 密码 | `PdfPasswordStore`，`app/lib/domain/pdf/pdf_password_store.dart` | 按文件 SHA-256 保存的 PDF 密码，键前缀 `pdf-open:` |
+| PDF 解析器 | `PdfBillParser`，`app/lib/domain/pdf/pdf_bill_parser.dart` | 把一份来源的 PDF 正文解析为统一交易。没有样本的来源不注册 |
